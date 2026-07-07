@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlátanoQuality — Predicción de Calidad Interna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sidebar-bg:#12301F;
+    --sidebar-bg-soft:#1B4230;
+    --sidebar-active:#20573A;
+    --sidebar-text:#EAF4EE;
+    --sidebar-muted:#8FB39D;
+    --bg-main:#F2F8F4;
+    --card-bg:#FFFFFF;
+    --border:#E4EDE7;
+    --text-dark:#132A1E;
+    --text-muted:#6B8577;
+    --text-faint:#9AB0A4;
+    --green:#1E8E4A;
+    --green-dark:#166B39;
+    --green-bg:#E4F7EA;
+    --green-bg-strong:#D9F2E0;
+    --blue:#2563EB;
+    --blue-bg:#E0EAFE;
+    --purple:#7C3AED;
+    --purple-bg:#EDE6FE;
+    --orange:#EA580C;
+    --orange-bg:#FEE9D9;
+    --amber:#D97706;
+    --amber-bg:#FEF0D9;
+    --red:#DC2626;
+    --red-bg:#FBE1E1;
+    --radius-lg:16px;
+    --radius-md:12px;
+    --radius-sm:8px;
+    --shadow-card:0 1px 2px rgba(19,42,30,0.04), 0 4px 16px rgba(19,42,30,0.06);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Inter', system-ui, -apple-system, sans-serif;
+    background:var(--bg-main);
+    color:var(--text-dark);
+    display:flex;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit; cursor:pointer;}
+  input,select,textarea{font-family:inherit;}
+  a{color:inherit; text-decoration:none;}
+  ::selection{background:var(--green-bg-strong);}
+  :focus-visible{outline:2px solid var(--green); outline-offset:2px;}
+
+  svg.icon{width:18px; height:18px; flex-shrink:0;}
+  svg.icon path,svg.icon line,svg.icon circle,svg.icon ellipse,svg.icon rect{
+    fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+  }
+  svg.icon .dot{fill:currentColor; stroke:none;}
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    width:264px;
+    flex-shrink:0;
+    background:var(--sidebar-bg);
+    color:var(--sidebar-text);
+    display:flex;
+    flex-direction:column;
+    padding:24px 18px;
+    position:fixed;
+    top:0;
+    left:0;
+    height:100vh;
+    overflow-y:auto;
+    z-index:50;
+  }
+  .brand{display:flex; align-items:center; gap:12px; padding:4px 8px 20px;}
+  .brand-emoji{
+    width:42px; height:42px; border-radius:12px;
+    background:var(--sidebar-bg-soft);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; flex-shrink:0;
+  }
+  .brand-title{font-family:'Manrope', sans-serif; font-weight:800; font-size:17px; letter-spacing:-0.01em;}
+  .brand-sub{font-size:11.5px; color:var(--sidebar-muted); line-height:1.35; margin-top:2px;}
+
+  .nav{list-style:none; display:flex; flex-direction:column; gap:2px; margin-top:6px;}
+  .nav-item{
+    display:flex; align-items:center; gap:12px;
+    padding:10px 12px; border-radius:10px;
+    font-size:14px; font-weight:500;
+    color:var(--sidebar-muted);
+    background:transparent; border:none; width:100%;
+    text-align:left; transition:background .15s, color .15s;
+  }
+  .nav-item:hover{background:var(--sidebar-bg-soft); color:var(--sidebar-text);}
+  .nav-item.active{background:var(--sidebar-active); color:#fff; font-weight:600;}
+  .nav-item svg.icon{width:18px; height:18px;}
+
+  .sidebar-spacer{flex:1;}
+
+  .info-box{
+    background:var(--sidebar-bg-soft);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:var(--radius-md);
+    padding:14px 14px 12px;
+    margin:18px 0 14px;
+  }
+  .info-box-title{
+    display:flex; align-items:center; gap:8px;
+    font-size:12.5px; font-weight:700; color:#BFE0CC; margin-bottom:10px;
+  }
+  .info-row{font-size:11.5px; color:var(--sidebar-muted); line-height:1.9;}
+  .info-row b{color:var(--sidebar-text); font-weight:600;}
+
+  .profile{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 8px; border-radius:10px;
+    border-top:1px solid rgba(255,255,255,0.08);
+    padding-top:16px;
+    background:none; border-left:none; border-right:none; border-bottom:none;
+    width:100%; color:inherit;
+  }
+  .avatar{
+    width:34px; height:34px; border-radius:50%;
+    background:var(--sidebar-active);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    color:#fff;
+  }
+  .profile-meta{flex:1; text-align:left;}
+  .profile-name{font-size:13.5px; font-weight:600; color:var(--sidebar-text);}
+  .profile-role{font-size:11.5px; color:var(--sidebar-muted);}
+
+  /* ---------- MAIN ---------- */
+  .main{flex:1; min-width:0; margin-left:264px; padding:26px 30px 40px; display:flex; flex-direction:column; gap:22px;}
+
+  .topbar{display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap;}
+  .topbar-left{display:flex; align-items:flex-start; gap:14px;}
+  .icon-btn{
+    width:40px; height:40px; border-radius:10px;
+    background:var(--card-bg); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text-dark); flex-shrink:0; position:relative;
+  }
+  .icon-btn:hover{background:#EEF6F1;}
+  .page-title{font-family:'Manrope', sans-serif; font-size:22px; font-weight:800; color:var(--text-dark); line-height:1.3; letter-spacing:-0.01em;}
+  .page-title-wrap{padding-top:6px;}
+
+  .topbar-right{display:flex; align-items:center; gap:12px;}
+  .status-pill{
+    display:flex; align-items:center; gap:10px;
+    background:var(--green-bg); border:1px solid #C9EBD3;
+    border-radius:12px; padding:9px 16px;
+  }
+  .status-pill svg.icon{color:var(--green);}
+  .status-pill-title{font-size:13px; font-weight:700; color:var(--green-dark);}
+  .status-pill-sub{font-size:11.5px; color:#4E9468;}
+  .bell-dot{
+    position:absolute; top:8px; right:8px; width:7px; height:7px;
+    background:var(--orange); border-radius:50%; border:1.5px solid var(--card-bg);
+  }
+
+  .dropdown{
+    position:absolute; top:calc(100% + 8px); right:0; background:var(--card-bg);
+    border:1px solid var(--border); border-radius:var(--radius-md);
+    box-shadow:var(--shadow-card); min-width:230px; padding:8px; z-index:40; display:none;
+  }
+  .dropdown.open{display:block;}
+  .dropdown-item{padding:9px 10px; border-radius:8px; font-size:13px; color:var(--text-dark);}
+  .dropdown-item:hover{background:var(--bg-main);}
+  .dropdown-item b{display:block; font-size:12.5px; margin-bottom:2px;}
+  .dropdown-item span{font-size:11.5px; color:var(--text-muted);}
+  .dropdown-divider{height:1px; background:var(--border); margin:6px 2px;}
+
+  /* ---------- CARD ---------- */
+  .card{
+    background:var(--card-bg);
+    border-radius:var(--radius-lg);
+    border:1px solid var(--border);
+    box-shadow:var(--shadow-card);
+    padding:20px;
+  }
+  .card-header{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px;}
+  .card-header-left{display:flex; align-items:center; gap:10px;}
+  .card-header-icon{
+    width:32px; height:32px; border-radius:9px; background:var(--green-bg);
+    display:flex; align-items:center; justify-content:center; color:var(--green-dark); flex-shrink:0;
+  }
+  .card-title{font-size:15.5px; font-weight:700; color:var(--text-dark);}
+  .card-sub{font-size:12.5px; color:var(--text-muted); margin-top:2px;}
+
+  /* ---------- STATS ---------- */
+  .stats-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:18px;}
+  .stat-card{
+    background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-lg);
+    padding:18px; box-shadow:var(--shadow-card);
+  }
+  .stat-top{display:flex; align-items:center; gap:12px; margin-bottom:14px;}
+  .stat-icon{width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .stat-icon.green{background:var(--green-bg); color:var(--green-dark);}
+  .stat-icon.blue{background:var(--blue-bg); color:var(--blue);}
+  .stat-icon.purple{background:var(--purple-bg); color:var(--purple);}
+  .stat-icon.orange{background:var(--orange-bg); color:var(--orange);}
+  .stat-label{font-size:12.5px; color:var(--text-muted); font-weight:500;}
+  .stat-value{font-family:'Manrope', sans-serif; font-size:26px; font-weight:800; color:var(--text-dark); margin-bottom:6px;}
+  .stat-foot{display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--text-faint); flex-wrap:wrap; gap:4px;}
+  .stat-trend{color:var(--green-dark); font-weight:700;}
+
+  /* ---------- ANALYSIS ROW (fluido: se reacomoda solo, sin puntos de quiebre fijos) ---------- */
+  .analysis-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:20px; align-items:stretch;}
+  .analysis-body{display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:22px;}
+  .analysis-left{min-width:0; display:flex; flex-direction:column;}
+  .analysis-right{min-width:0; display:flex; flex-direction:column;}
+
+
+  .tabs{display:flex; gap:20px; border-bottom:1px solid var(--border); margin-bottom:14px;}
+  .tab-btn, .vtab-btn{
+    background:none; border:none; padding:8px 2px 12px; font-size:13.5px; font-weight:600;
+    color:var(--text-muted); border-bottom:2px solid transparent; margin-bottom:-1px;
+  }
+  .tab-btn.active, .vtab-btn.active{color:var(--green-dark); border-bottom-color:var(--green-dark);}
+
+  .tab-panel{display:none; flex:1; flex-direction:column;}
+  .tab-panel.active{display:flex;}
+
+  .carousel{
+    position:relative; flex:1; min-height:230px;
+    background:linear-gradient(180deg,#F5FAF6,#EFF6F1);
+    border:1px solid var(--border); border-radius:var(--radius-md);
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .carousel-stage{width:150px; height:150px; display:flex; align-items:center; justify-content:center;}
+  .carousel-nav{
+    position:absolute; top:50%; transform:translateY(-50%);
+    width:34px; height:34px; border-radius:50%; background:#fff; border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; color:var(--text-dark); box-shadow:var(--shadow-card);
+  }
+  .carousel-nav.prev{left:12px;}
+  .carousel-nav.next{right:12px;}
+  .carousel-expand{position:absolute; top:12px; right:12px; width:30px; height:30px; border-radius:8px; background:#fff; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--text-muted);}
+  .carousel-dots{display:flex; justify-content:center; gap:7px; margin-top:12px;}
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--border); border:none;}
+  .dot.active{width:18px; border-radius:5px; background:var(--green);}
+
+  .dropzone{
+    flex:1; min-height:230px; border:1.5px dashed #C8DBCF; border-radius:var(--radius-md);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    background:#FAFCFA; text-align:center; padding:20px; color:var(--text-muted); position:relative;
+  }
+  .dropzone svg.icon{width:26px; height:26px; color:var(--green);}
+  .dropzone strong{font-size:13.5px; color:var(--text-dark);}
+  .dropzone span{font-size:12px;}
+  .dropzone.has-file{border-style:solid; border-color:#BFE4CB; background:var(--green-bg);}
+  .file-chip{display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--border); border-radius:8px; padding:7px 12px; font-size:12.5px; color:var(--text-dark); margin-top:4px;}
+  .file-chip svg.icon{width:15px; height:15px; color:var(--green);}
+
+  .form-col{flex:1; display:flex; flex-direction:column;}
+  .field{margin-bottom:13px;}
+  .field label{display:block; font-size:12.5px; font-weight:600; color:var(--text-muted); margin-bottom:6px;}
+  .field input, .field select, .field textarea{
+    width:100%; border:1px solid var(--border); border-radius:9px; padding:9px 11px;
+    font-size:13.5px; color:var(--text-dark); background:#fff;
+  }
+  .field textarea{resize:none; min-height:52px; font-family:inherit;}
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--green);}
+
+  .btn-row{display:flex; gap:10px; margin-top:auto; padding-top:6px; flex-wrap:wrap;}
+  .btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    border-radius:10px; padding:10px 16px; font-size:13.5px; font-weight:600; border:1px solid transparent;
+    transition:opacity .15s, background .15s;
+  }
+  .btn:disabled{opacity:.65; cursor:default;}
+  .btn-outline{background:#fff; border-color:var(--border); color:var(--text-dark); flex:0 0 auto;}
+  .btn-outline:hover{background:#F4F8F5;}
+  .btn-primary{background:var(--green); color:#fff; flex:1;}
+  .btn-primary:hover{background:var(--green-dark);}
+  .spinner{width:14px; height:14px; border-radius:50%; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---------- RESULT PANEL ---------- */
+  .result-label{font-size:12.5px; font-weight:600; color:var(--text-muted); margin-bottom:10px;}
+  .result-row{display:flex; gap:16px; align-items:stretch;}
+  .result-box{
+    flex:1.2; background:var(--green-bg); border:1px solid #CBEDD5; border-radius:var(--radius-md);
+    padding:16px; display:flex; flex-direction:column; justify-content:center; gap:6px; transition:background .25s, border-color .25s;
+  }
+  .result-box.warn{background:var(--amber-bg); border-color:#F6D9A0;}
+  .result-box.bad{background:var(--red-bg); border-color:#F3C2C2;}
+  .result-status{display:flex; align-items:center; gap:8px;}
+  .result-status svg.icon{width:20px; height:20px; color:var(--green-dark);}
+  .result-box.warn .result-status svg.icon{color:var(--amber);}
+  .result-box.bad .result-status svg.icon{color:var(--red);}
+  .result-status b{font-family:'Manrope', sans-serif; font-size:19px; font-weight:800; color:var(--text-dark); letter-spacing:-0.01em;}
+  .result-conf{font-size:11.5px; color:var(--text-muted);}
+  .result-conf b{color:var(--text-dark); font-weight:700;}
+
+  .donut-wrap{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative;}
+  .donut-pct{position:absolute; font-family:'Manrope', sans-serif; font-size:20px; font-weight:800; color:var(--text-dark); top:50%; left:50%; transform:translate(-50%, -58%);}
+  .donut-caption{font-size:11px; color:var(--text-muted); margin-top:-8px;}
+
+  .prob-section{margin-top:18px;}
+  .prob-row{display:flex; align-items:center; gap:10px; margin-bottom:9px; font-size:12.5px;}
+  .prob-name{width:56px; color:var(--text-dark); font-weight:600; flex-shrink:0;}
+  .prob-track{flex:1; height:7px; background:#EEF3EF; border-radius:6px; overflow:hidden;}
+  .prob-fill{height:100%; border-radius:6px; transition:width .5s ease;}
+  .prob-fill.buena{background:var(--green);}
+  .prob-fill.regular{background:var(--amber);}
+  .prob-fill.mala{background:var(--red);}
+  .prob-fill.verdegreen{background:#4E9A3A;}
+  .prob-val{width:44px; text-align:right; color:var(--text-muted); font-weight:600; flex-shrink:0;}
+
+  .note-box{
+    margin-top:16px; background:#F3F7F4; border-radius:10px; padding:11px 13px;
+    display:flex; gap:9px; align-items:flex-start; font-size:12px; color:var(--text-muted); line-height:1.5;
+  }
+  .note-box svg.icon{width:16px; height:16px; color:var(--green); flex-shrink:0; margin-top:1px;}
+
+  /* ---------- BOTTOM ROW (fluido) ---------- */
+  .bottom-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:20px; align-items:stretch;}
+
+  .chart-wrap{position:relative;}
+  .chart-expand-btn{position:absolute; top:-40px; right:0; width:28px; height:28px; border-radius:8px; background:var(--bg-main); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--text-muted);}
+  .axis-label{font-size:9.5px; fill:var(--text-faint); font-family:'Inter',sans-serif;}
+  .grid-line{stroke:#EEF3EF; stroke-width:1;}
+  .nir-line{fill:none; stroke:var(--green); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;}
+  .y-caption{font-size:10.5px; fill:var(--text-faint);}
+
+  .colori-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px;}
+  .colori-box{background:var(--green-bg); border-radius:10px; padding:12px 8px; text-align:center;}
+  .colori-box .k{font-size:11px; color:var(--text-muted); font-weight:600; margin-bottom:4px;}
+  .colori-box .v{font-family:'Manrope',sans-serif; font-size:17px; font-weight:800; color:var(--text-dark);}
+  .colori-grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .colori-box2{border:1px solid var(--border); border-radius:10px; padding:12px 10px;}
+  .colori-box2 .k{font-size:11px; color:var(--text-muted); font-weight:600; margin-bottom:6px;}
+  .colori-box2 .v{font-family:'Manrope',sans-serif; font-size:16px; font-weight:800; color:var(--text-dark);}
+  .colori-box2.dim{background:#F5F5F5; border-style:dashed;}
+  .colori-box2.dim .v{color:var(--text-faint);}
+
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  thead th{text-align:left; color:var(--text-muted); font-weight:600; font-size:11.5px; padding:0 8px 10px; border-bottom:1px solid var(--border);}
+  tbody td{padding:10px 8px; border-bottom:1px solid var(--border); color:var(--text-dark); vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  .model-name{font-weight:700;}
+  .model-type{color:var(--text-muted); font-size:12px;}
+  .weight-cell{display:flex; align-items:center; gap:8px;}
+  .weight-bar-track{width:56px; height:6px; background:#EEF3EF; border-radius:5px; overflow:hidden;}
+  .weight-bar-fill{height:100%; background:var(--green); border-radius:5px;}
+  .weight-num{font-weight:700; width:32px;}
+  .table-foot{display:flex; align-items:center; justify-content:space-between; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); font-size:12.5px;}
+  .table-foot b{color:var(--green-dark);}
+
+  .footer{text-align:center; font-size:12px; color:var(--text-faint); padding-top:6px;}
+
+  /* ---------- ZONE CHIPS (Nuevo Análisis > Imagen) ---------- */
+  .preview-empty{display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--text-muted); text-align:center; padding:20px;}
+  .preview-empty svg.icon{width:26px; height:26px; color:var(--green);}
+  .preview-empty strong{font-size:13px; color:var(--text-dark); max-width:230px;}
+  .preview-empty span{font-size:11.5px;}
+  .btn-sm{padding:7px 14px; font-size:12.5px; margin-top:2px;}
+  .zone-row{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;}
+  .zone-chip{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 6px 10px; border:1.5px solid var(--border); border-radius:10px; background:#fff; color:var(--text-muted);}
+  .zone-chip.active{border-color:var(--green); background:var(--green-bg); color:var(--text-dark);}
+  .zone-thumb{width:38px; height:38px; border-radius:8px; background:#EEF3EF; display:flex; align-items:center; justify-content:center; overflow:hidden; color:var(--text-faint);}
+  .zone-thumb img{width:100%; height:100%; object-fit:cover;}
+  .zone-label{font-size:11px; font-weight:600; line-height:1.3;}
+  .zone-label small{font-weight:500; color:var(--text-muted); font-size:9.5px; display:block;}
+  .zone-chip.active .zone-label small{color:var(--green-dark);}
+  .static-field{width:100%; border:1px solid var(--border); border-radius:9px; padding:9px 11px; font-size:13px; background:#F5F8F6; color:var(--text-muted);}
+
+  /* ---------- DATOS Y MUESTRAS (sample bank) ---------- */
+  .sample-meta-row{display:flex; gap:16px; font-size:12px; color:var(--text-muted); margin:2px 0 16px; align-items:center;}
+  .sample-meta-row b{color:var(--text-dark);}
+  .sample-meta-row svg.icon{width:14px; height:14px; color:var(--green); margin-right:2px; vertical-align:-3px;}
+  .sample-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:14px;}
+  .sample-card{border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center; background:#fff;}
+  .sample-thumb{width:100%; aspect-ratio:1; border-radius:9px; background:#EEF3EF; display:flex; align-items:center; justify-content:center; overflow:hidden; color:var(--text-faint); margin-bottom:8px; cursor:pointer;}
+  .sample-thumb:hover{background:#E4EFE7;}
+  .sample-thumb img{width:100%; height:100%; object-fit:cover;}
+  .sample-id{font-size:12px; font-weight:700; color:var(--text-dark);}
+  .sample-zone{font-size:10.5px; color:var(--text-muted); margin-top:1px;}
+  .sample-group-label{grid-column:1/-1; font-size:11px; font-weight:700; color:var(--green-dark); margin:10px 0 -2px; text-transform:uppercase; letter-spacing:.03em;}
+  .sample-group-label:first-child{margin-top:0;}
+  .card-header-actions{flex-shrink:0;}
+
+  /* ---------- MODELOS (diagram) ---------- */
+  .diagram-note{display:flex; gap:9px; align-items:flex-start; font-size:12px; color:var(--text-muted); line-height:1.55; background:#F3F7F4; border-radius:10px; padding:11px 13px; margin-top:14px;}
+  .diagram-note svg.icon{width:16px; height:16px; color:var(--green); flex-shrink:0; margin-top:1px;}
+  .diagram-note b{color:var(--text-dark);}
+  .flow-label{font-size:11px; font-weight:700; fill:var(--text-dark); font-family:'Inter',sans-serif;}
+  .flow-sub{font-size:9px; fill:var(--text-muted); font-family:'Inter',sans-serif;}
+  .flow-box{fill:#fff; stroke:var(--border); stroke-width:1.4;}
+  .flow-box.accent{fill:var(--green-bg); stroke:#BFE4CB;}
+  .flow-box.dark{fill:var(--green); stroke:var(--green-dark);}
+  .flow-arrow{stroke:#B9CDBF; stroke-width:1.4; fill:none;}
+  .hparam-table td, .hparam-table th{font-size:12px;}
+
+  /* ---------- RESULTADOS (analytics) ---------- */
+  .kpi-strip{display:grid; grid-template-columns:repeat(auto-fit, minmax(130px,1fr)); gap:14px; margin-bottom:18px;}
+  .kpi-box{border:1px solid var(--border); border-radius:12px; padding:14px; text-align:center;}
+  .kpi-box .v{font-family:'Manrope',sans-serif; font-size:22px; font-weight:800; color:var(--text-dark);}
+  .kpi-box .k{font-size:11.5px; color:var(--text-muted); margin-top:4px;}
+  .kpi-box.buena .v{color:var(--green-dark);}
+  .kpi-box.regular .v{color:var(--amber);}
+  .kpi-box.mala .v{color:var(--red);}
+  .dist-bar{display:flex; height:16px; border-radius:8px; overflow:hidden; margin:6px 0 18px;}
+  .dist-seg.buena{background:var(--green);}
+  .dist-seg.regular{background:var(--amber);}
+  .dist-seg.mala{background:var(--red);}
+  .dist-legend{display:flex; gap:18px; font-size:12px; color:var(--text-muted); margin-bottom:20px;}
+  .dist-legend span{display:flex; align-items:center; gap:6px;}
+  .dist-dot{width:8px; height:8px; border-radius:50%;}
+
+  /* ---------- HISTORIAL ---------- */
+  .filter-row{display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; align-items:center;}
+  .search-input{position:relative; flex:1; min-width:180px;}
+  .search-input svg.icon{position:absolute; left:11px; top:50%; transform:translateY(-50%); width:15px; height:15px; color:var(--text-faint);}
+  .search-input input{width:100%; padding:9px 12px 9px 34px; border:1px solid var(--border); border-radius:9px; font-size:13px;}
+  .filter-row select{padding:9px 12px; border:1px solid var(--border); border-radius:9px; font-size:13px; background:#fff; color:var(--text-dark);}
+  .badge-quality{display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:700;}
+  .badge-quality.buena{background:var(--green-bg); color:var(--green-dark);}
+  .badge-quality.regular{background:var(--amber-bg); color:var(--amber);}
+  .badge-quality.mala{background:var(--red-bg); color:var(--red);}
+  .row-action{color:var(--green-dark); font-weight:600; font-size:12px;}
+
+  /* ---------- REPORTES ---------- */
+  .format-row{display:flex; gap:10px; margin-top:6px; flex-wrap:wrap;}
+  .format-chip{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 8px; border:1.5px solid var(--border); border-radius:10px; font-size:12px; font-weight:600; color:var(--text-muted); background:#fff;}
+  .format-chip.active{border-color:var(--green); background:var(--green-bg); color:var(--green-dark);}
+  .report-item{display:flex; align-items:center; gap:12px; padding:12px 6px; border-bottom:1px solid var(--border);}
+  .report-item:last-child{border-bottom:none;}
+  .report-icon{width:36px; height:36px; border-radius:9px; background:var(--green-bg); color:var(--green-dark); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .report-meta{flex:1; min-width:0;}
+  .report-name{font-size:13px; font-weight:700; color:var(--text-dark);}
+  .report-sub{font-size:11.5px; color:var(--text-muted); margin-top:1px;}
+
+  /* ---------- CONFIGURACIÓN ---------- */
+  .config-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:20px; align-items:start;}
+  .config-section{margin-bottom:20px;}
+  .config-section:last-child{margin-bottom:0;}
+  .config-section-title{font-size:12.5px; font-weight:700; color:var(--text-dark); margin-bottom:10px;}
+  .radio-row{display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;}
+  .radio-chip{display:flex; align-items:center; gap:7px; border:1.5px solid var(--border); border-radius:9px; padding:8px 12px; font-size:12.5px; color:var(--text-muted); cursor:pointer;}
+  .radio-chip.active{border-color:var(--green); background:var(--green-bg); color:var(--text-dark);}
+  .radio-chip input{accent-color:var(--green);}
+  .config-row{display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:13px;}
+  .config-row:last-child{border-bottom:none;}
+  .config-row .k{color:var(--text-dark); font-weight:600;}
+  .config-row .d{color:var(--text-muted); font-size:11.5px; margin-top:1px;}
+  .toggle{position:relative; width:38px; height:22px; border-radius:20px; background:var(--border); flex-shrink:0; cursor:pointer; border:none;}
+  .toggle::after{content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:left .15s;}
+  .toggle.on{background:var(--green);}
+  .toggle.on::after{left:18px;}
+  .num-input{width:70px; padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12.5px;}
+  .toast{position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--text-dark); color:#fff; padding:11px 18px; border-radius:10px; font-size:13px; opacity:0; pointer-events:none; transition:all .25s; z-index:100; display:flex; align-items:center; gap:8px;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast svg.icon{color:#8FE0AC; width:16px; height:16px;}
+
+  /* ---------- NUEVO ANÁLISIS EXTENDIDO (página completa, responsive fluido) ---------- */
+  .field-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:14px;}
+  .extended-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:20px;}
+  .extended-actions{display:flex; justify-content:center; gap:12px; margin-top:22px; flex-wrap:wrap;}
+  .section-label{margin-bottom:10px; font-weight:700; color:var(--text-dark); font-size:12.5px;}
+
+  .placeholder-view{
+    background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-lg);
+    padding:60px 30px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:14px;
+  }
+  .placeholder-view .ph-icon{width:56px; height:56px; border-radius:16px; background:var(--green-bg); color:var(--green-dark); display:flex; align-items:center; justify-content:center;}
+  .placeholder-view .ph-icon svg.icon{width:26px; height:26px;}
+  .placeholder-view h2{font-family:'Manrope',sans-serif; font-size:18px; font-weight:800; color:var(--text-dark);}
+  .placeholder-view p{font-size:13px; color:var(--text-muted); max-width:360px;}
+
+  .view{display:none; flex-direction:column; gap:22px;}
+  .view.active{display:flex;}
+
+  @media (max-width:860px){
+    body{flex-direction:column;}
+    .sidebar{width:100%; height:auto; min-height:0; position:static; flex-direction:row; flex-wrap:wrap; align-items:center; z-index:auto;}
+    .main{margin-left:0;}
+    .nav{flex-direction:row; flex-wrap:wrap;}
+    .sidebar-spacer{display:none;}
+    .info-box, .profile{display:none;}
+  }
+  @media (max-width:480px){
+    .main{padding:16px;}
+    .stat-value{font-size:22px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-emoji">🍌</div>
+    <div>
+      <div class="brand-title">PlátanoQuality</div>
+      <div class="brand-sub">Sistema de Predicción de<br>Calidad Interna</div>
+    </div>
+  </div>
+
+  <ul class="nav">
+    <li><button class="nav-item active" data-view="dashboard"><span data-icon="home"></span>Dashboard</button></li>
+    <li><button class="nav-item" data-view="nuevo"><span data-icon="flask"></span>Nuevo Análisis</button></li>
+    <li><button class="nav-item" data-view="datos"><span data-icon="database"></span>Datos y Muestras</button></li>
+    <li><button class="nav-item" data-view="modelos"><span data-icon="share2"></span>Modelos</button></li>
+    <li><button class="nav-item" data-view="resultados"><span data-icon="barchart"></span>Resultados</button></li>
+    <li><button class="nav-item" data-view="reportes"><span data-icon="filetext"></span>Reportes</button></li>
+    <li><button class="nav-item" data-view="historial"><span data-icon="clock"></span>Historial</button></li>
+    <li><button class="nav-item" data-view="config"><span data-icon="settings"></span>Configuración</button></li>
+  </ul>
+
+  <div class="sidebar-spacer"></div>
+
+  <div class="info-box">
+    <div class="info-box-title"><span data-icon="trendingUp"></span>Información del Sistema</div>
+    <div class="info-row">Modelo activo:<br><b>Stacking Ensemble</b></div>
+    <div class="info-row" style="margin-top:8px;">Última actualización:<br><b id="lastUpdate">16/06/2026 · 10:30 a.m.</b></div>
+    <div class="info-row" style="margin-top:8px;">Versión: <b>1.0.0</b></div>
+  </div>
+
+  <div style="position:relative;">
+    <button class="profile" id="profileBtn">
+      <div class="avatar"><span data-icon="user"></span></div>
+      <div class="profile-meta">
+        <div class="profile-name">Investigador</div>
+        <div class="profile-role">Administrador</div>
+      </div>
+      <span data-icon="chevronDown" style="color:var(--sidebar-muted);"></span>
+    </button>
+    <div class="dropdown" id="profileDropdown" style="left:0; right:auto; bottom:calc(100% + 8px); top:auto;">
+      <div class="dropdown-item"><b>Investigador</b><span>investigador@platanoquality.pe</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item">Editar perfil</div>
+      <div class="dropdown-item">Preferencias</div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item">Cerrar sesión</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ================= MAIN ================= -->
+<main class="main">
+
+  <!-- TOPBAR (shared) -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" aria-label="Menú"><span data-icon="menu"></span></button>
+      <div class="page-title-wrap">
+        <div class="page-title">Predicción de la calidad interna en plátanos<br>utilizando modelos de ensamble Stacking 🍌</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill">
+        <span data-icon="checkCircle"></span>
+        <div>
+          <div class="status-pill-title">Sistema listo</div>
+          <div class="status-pill-sub">Todos los modelos cargados</div>
+        </div>
+      </div>
+      <div style="position:relative;">
+        <button class="icon-btn" id="bellBtn" aria-label="Notificaciones">
+          <span data-icon="bell"></span>
+          <span class="bell-dot"></span>
+        </button>
+        <div class="dropdown" id="bellDropdown">
+          <div class="dropdown-item"><b>Predicción completada</b><span>Muestra M-2026-00129 → BUENA (94.3%)</span></div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item"><b>Modelo actualizado</b><span>Stacking Ensemble re-entrenado — 16/06/2026</span></div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item"><b>Nuevo lote registrado</b><span>Procedencia: Piura, Perú</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DASHBOARD VIEW ================= -->
+  <section class="view active" id="view-dashboard">
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon green"><span data-icon="barchart"></span></div><div class="stat-label">Muestras Analizadas</div></div>
+        <div class="stat-value" id="statMuestras">128</div>
+        <div class="stat-foot"><span>Este mes</span><span class="stat-trend">▲ 18%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon blue"><span data-icon="trendingUp"></span></div><div class="stat-label">Exactitud del Modelo (Stacking)</div></div>
+        <div class="stat-value">92.6%</div>
+        <div class="stat-foot"><span>Rendimiento</span><span class="stat-trend">▲ 2.4%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon purple"><span data-icon="database"></span></div><div class="stat-label">Modelos Base</div></div>
+        <div class="stat-value">4</div>
+        <div class="stat-foot"><span>Algoritmos utilizados</span><span>&nbsp;</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon orange"><span data-icon="target"></span></div><div class="stat-label">Predicciones Hoy</div></div>
+        <div class="stat-value" id="statPredicciones">23</div>
+        <div class="stat-foot"><span>Última: <span id="lastTime">10:30 a. m.</span></span></div>
+      </div>
+    </div>
+
+    <div class="analysis-grid">
+
+      <!-- Nuevo Análisis -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon"><span data-icon="flask"></span></div>
+            <div>
+              <div class="card-title">Nuevo Análisis</div>
+              <div class="card-sub">Cargue los datos de la muestra para predecir la calidad interna del plátano.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="analysis-body">
+          <div class="analysis-left">
+            <div class="tabs">
+              <button class="tab-btn active" data-tab="imagen">Imagen</button>
+              <button class="tab-btn" data-tab="nir">NIR (Espectro)</button>
+              <button class="tab-btn" data-tab="colorimetria">Colorimetría</button>
+            </div>
+
+            <div class="tab-panel active" data-panel="imagen">
+              <div class="carousel" id="previewEmpty" style="cursor:pointer;">
+                <button class="carousel-expand" aria-label="Ampliar"><span data-icon="maximize"></span></button>
+                <div class="preview-empty" id="previewEmptyInner">
+                  <span data-icon="upload"></span>
+                  <strong id="previewEmptyTitle">Sube la foto — Zona 1-A (Parte Superior)</strong>
+                  <span>Formato JPG o PNG</span>
+                  <button class="btn btn-outline btn-sm" type="button">Subir imagen</button>
+                </div>
+                <img id="previewImg" style="display:none; max-width:100%; max-height:100%; object-fit:contain; border-radius:10px; cursor:pointer;" alt="Muestra">
+              </div>
+              <input type="file" id="zoneFileInput" accept="image/*" style="display:none;">
+              <div class="zone-row" id="zoneRow">
+                <button class="zone-chip active" data-zone="A" type="button">
+                  <span class="zone-thumb" id="zoneThumbA"><span data-icon="image"></span></span>
+                  <span class="zone-label">1-A<small>Superior</small></span>
+                </button>
+                <button class="zone-chip" data-zone="B" type="button">
+                  <span class="zone-thumb" id="zoneThumbB"><span data-icon="image"></span></span>
+                  <span class="zone-label">1-B<small>Media</small></span>
+                </button>
+                <button class="zone-chip" data-zone="C" type="button">
+                  <span class="zone-thumb" id="zoneThumbC"><span data-icon="image"></span></span>
+                  <span class="zone-label">1-C<small>Abajo</small></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="tab-panel" data-panel="nir">
+              <label class="dropzone" id="nirDropzone" for="nirFileInput">
+                <span data-icon="upload"></span>
+                <strong>Arrastra tu archivo NIR (.csv o .xlsx)</strong>
+                <span>o haz clic para buscar — rango 900–1700 nm</span>
+                <div class="file-chip" id="nirChip" style="display:none;">
+                  <span data-icon="checkCircle"></span><span id="nirFileName">Muestra_015.csv</span>
+                </div>
+              </label>
+              <input type="file" id="nirFileInput" accept=".csv,.xlsx,.xls" style="display:none;">
+            </div>
+
+            <div class="tab-panel" data-panel="colorimetria">
+              <label class="dropzone" id="colorDropzone" for="colorFileInput">
+                <span data-icon="upload"></span>
+                <strong>Arrastra la imagen de la muestra (.jpg/.png)</strong>
+                <span>se usará para extraer L*, a*, b*</span>
+                <div class="file-chip" id="colorChip" style="display:none;">
+                  <span data-icon="checkCircle"></span><span id="colorFileName">Muestra_015.jpg</span>
+                </div>
+              </label>
+              <input type="file" id="colorFileInput" accept="image/*" style="display:none;">
+            </div>
+          </div>
+
+          <div class="analysis-right">
+            <div class="form-col">
+              <div class="field">
+                <label for="idMuestra">ID Muestra</label>
+                <input type="text" id="idMuestra" value="PS-1A">
+              </div>
+              <div class="field">
+                <label for="variedad">Variedad</label>
+                <select id="variedad">
+                  <option value="PS">Plátano Seda</option>
+                  <option value="PB">Plátano Bizcocho</option>
+                  <option value="PM">Plátano Manzano</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="procedencia">Procedencia</label>
+                <div class="static-field" id="procedencia">Selva Central — Chanchamayo, Pichanaqui</div>
+              </div>
+              <div class="field">
+                <label for="fecha">Fecha de análisis</label>
+                <input type="date" id="fecha" value="2026-06-16">
+              </div>
+              <div class="field">
+                <label for="notas">Notas (opcional)</label>
+                <textarea id="notas" placeholder="Ingrese alguna observación..."></textarea>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn btn-outline" id="clearBtn"><span data-icon="trash"></span>Limpiar</button>
+                <button class="btn btn-primary" id="predictBtn"><span data-icon="play"></span><span id="predictLabel">Predecir Calidad</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resultado -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon"><span data-icon="trendingUp"></span></div>
+            <div class="card-title">Resultado de la Predicción</div>
+          </div>
+        </div>
+
+        <div class="result-label">Calidad Interna Predicha</div>
+        <div class="result-row">
+          <div class="result-box" id="resultBox">
+            <div class="result-status"><span data-icon="checkCircle" id="resultIcon"></span><b id="resultLabel">BUENA</b></div>
+            <div class="result-conf">Confianza del modelo (Stacking)<br><b id="resultConfInline">94.3%</b></div>
+          </div>
+          <div class="donut-wrap">
+            <svg viewBox="0 0 140 140" width="118" height="118">
+              <circle cx="70" cy="70" r="54" stroke="#EAF2EC" stroke-width="14" fill="none"/>
+              <circle cx="70" cy="70" r="54" stroke="#1E8E4A" stroke-width="14" fill="none"
+                stroke-linecap="round" id="donutRing"
+                stroke-dasharray="339.3" stroke-dashoffset="19.3"
+                transform="rotate(-90 70 70)"/>
+            </svg>
+            <div class="donut-pct" id="donutPct">94.3%</div>
+            <div class="donut-caption">Confianza</div>
+          </div>
+        </div>
+
+        <div class="prob-section">
+          <div class="card-sub" style="margin-bottom:10px;">Probabilidad por clase</div>
+          <div class="prob-row">
+            <div class="prob-name">Buena</div>
+            <div class="prob-track"><div class="prob-fill buena" id="probBuenaBar" style="width:94.3%;"></div></div>
+            <div class="prob-val" id="probBuenaVal">94.3%</div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-name">Regular</div>
+            <div class="prob-track"><div class="prob-fill regular" id="probRegularBar" style="width:4.8%;"></div></div>
+            <div class="prob-val" id="probRegularVal">4.8%</div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-name">Mala</div>
+            <div class="prob-track"><div class="prob-fill mala" id="probMalaBar" style="width:0.9%;"></div></div>
+            <div class="prob-val" id="probMalaVal">0.9%</div>
+          </div>
+        </div>
+
+        <div class="note-box">
+          <span data-icon="info"></span>
+          <span>El modelo Stacking combina las predicciones de 4 algoritmos base para obtener un resultado más robusto y preciso.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-grid">
+      <!-- Espectro NIR -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon"><span data-icon="barchart"></span></div>
+            <div class="card-title">Espectro NIR</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 400 190" width="100%" style="overflow:visible;">
+            <line class="grid-line" x1="40" y1="146" x2="380" y2="146"/>
+            <line class="grid-line" x1="40" y1="112" x2="380" y2="112"/>
+            <line class="grid-line" x1="40" y1="78" x2="380" y2="78"/>
+            <line class="grid-line" x1="40" y1="44" x2="380" y2="44"/>
+            <line x1="40" y1="170" x2="380" y2="170" stroke="#D9E4DD" stroke-width="1.2"/>
+            <line x1="40" y1="20" x2="40" y2="170" stroke="#D9E4DD" stroke-width="1.2"/>
+            <text class="y-caption" x="14" y="24">1.0</text>
+            <text class="y-caption" x="14" y="48">0.8</text>
+            <text class="y-caption" x="14" y="82">0.6</text>
+            <text class="y-caption" x="14" y="116">0.4</text>
+            <text class="y-caption" x="14" y="150">0.2</text>
+            <text class="axis-label" x="34" y="184">900</text>
+            <text class="axis-label" x="105" y="184">1100</text>
+            <text class="axis-label" x="185" y="184">1300</text>
+            <text class="axis-label" x="265" y="184">1500</text>
+            <text class="axis-label" x="365" y="184">1700</text>
+            <path class="nir-line" d="M40,162.5 C61,140 71,120 82.5,117.5 C95,114 105,80 116.5,57.5 C128,40 138,44 146.25,47 C158,52 168,70 176,87.5 C188,105 198,118 210,122 C222,110 232,95 244,87.5 C255,70 264,45 273.75,38 C283,44 294,50 303.5,57.5 C315,68 326,78 337.5,87.5 C348,95 360,100 380,107"/>
+          </svg>
+        </div>
+        <div style="text-align:center; font-size:11px; color:var(--text-faint); margin-top:2px;">Longitud de onda (nm) · Absorbancia</div>
+      </div>
+
+      <!-- Colorimetría -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon"><span data-icon="database"></span></div>
+            <div class="card-title">Parámetros de Colorimetría</div>
+          </div>
+        </div>
+        <div class="colori-grid">
+          <div class="colori-box"><div class="k">L*</div><div class="v" id="lStar">72.45</div></div>
+          <div class="colori-box"><div class="k">a*</div><div class="v" id="aStar">-3.21</div></div>
+          <div class="colori-box"><div class="k">b*</div><div class="v" id="bStar">18.67</div></div>
+        </div>
+        <div class="colori-grid2">
+          <div class="colori-box2"><div class="k">Índice de Madurez</div><div class="v" id="madurez">2.31</div></div>
+          <div class="colori-box2 dim"><div class="k">Sólidos Solubles (°Brix)</div><div class="v">--</div></div>
+        </div>
+      </div>
+
+      <!-- Modelos en Ensamble -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon"><span data-icon="share2"></span></div>
+            <div class="card-title">Modelos en Ensamble (Stacking)</div>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Modelo Base</th><th>Tipo</th><th>Rendimiento (CV)</th><th>Peso (Stacking)</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="model-name">XGBoost</td>
+              <td class="model-type">Árboles de Gradiente</td>
+              <td>0.91</td>
+              <td><div class="weight-cell"><span class="weight-num">0.35</span><div class="weight-bar-track"><div class="weight-bar-fill" style="width:87%;"></div></div></div></td>
+            </tr>
+            <tr>
+              <td class="model-name">Random Forest</td>
+              <td class="model-type">Bosques Aleatorios</td>
+              <td>0.89</td>
+              <td><div class="weight-cell"><span class="weight-num">0.25</span><div class="weight-bar-track"><div class="weight-bar-fill" style="width:62%;"></div></div></div></td>
+            </tr>
+            <tr>
+              <td class="model-name">SVR</td>
+              <td class="model-type">Máquinas de Soporte Vectorial</td>
+              <td>0.88</td>
+              <td><div class="weight-cell"><span class="weight-num">0.20</span><div class="weight-bar-track"><div class="weight-bar-fill" style="width:50%;"></div></div></div></td>
+            </tr>
+            <tr>
+              <td class="model-name">KNN</td>
+              <td class="model-type">K-Vecinos Cercanos</td>
+              <td>0.85</td>
+              <td><div class="weight-cell"><span class="weight-num">0.20</span><div class="weight-bar-track"><div class="weight-bar-fill" style="width:50%;"></div></div></div></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="table-foot">
+          <span>Meta-modelo: <b style="color:var(--text-dark); font-weight:700;">Regresión Logística</b></span>
+          <span>Rendimiento Stacking (CV): <b>0.926</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">© 2026 PlátanoQuality — Sistema de Predicción de Calidad Interna · Desarrollado para investigación frutícola 🌿</div>
+  </section>
+
+  <!-- ================= PLACEHOLDER VIEWS ================= -->
+  <section class="view" id="view-nuevo">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-header-icon"><span data-icon="flask"></span></div>
+          <div>
+            <div class="card-title">Nuevo Análisis — Versión Extendida</div>
+            <div class="card-sub">Flujo completo de carga de datos para el ensamble Stacking, en formato de página ancha.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-grid" style="margin-bottom:22px;">
+        <div class="field">
+          <label for="na_idMuestra">ID Muestra</label>
+          <input type="text" id="na_idMuestra" value="PS-1A">
+        </div>
+        <div class="field">
+          <label for="na_variedad">Variedad</label>
+          <select id="na_variedad">
+            <option value="PS">Plátano Seda</option>
+            <option value="PB">Plátano Bizcocho</option>
+            <option value="PM">Plátano Manzano</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Procedencia</label>
+          <div class="static-field">Selva Central — Chanchamayo, Pichanaqui</div>
+        </div>
+        <div class="field">
+          <label for="na_fecha">Fecha de análisis</label>
+          <input type="date" id="na_fecha" value="2026-06-16">
+        </div>
+      </div>
+
+      <div class="extended-grid">
+        <div>
+          <div class="section-label">Imagen de la muestra</div>
+          <div class="carousel" style="min-height:200px;">
+            <button class="carousel-expand" aria-label="Ampliar"><span data-icon="maximize"></span></button>
+            <div class="preview-empty" id="na_previewEmptyInner">
+              <span data-icon="upload"></span>
+              <strong id="na_previewEmptyTitle">Sube la foto — Zona 1-A</strong>
+              <span>Formato JPG o PNG</span>
+              <button class="btn btn-outline btn-sm" type="button">Subir imagen</button>
+            </div>
+            <img id="na_previewImg" style="display:none; max-width:100%; max-height:100%; object-fit:contain; border-radius:10px; cursor:pointer;" alt="Muestra">
+          </div>
+          <input type="file" id="na_zoneFileInput" accept="image/*" style="display:none;">
+          <div class="zone-row">
+            <button class="zone-chip active" data-zone="A" type="button"><span class="zone-thumb" id="na_zoneThumbA"><span data-icon="image"></span></span><span class="zone-label">1-A<small>Superior</small></span></button>
+            <button class="zone-chip" data-zone="B" type="button"><span class="zone-thumb" id="na_zoneThumbB"><span data-icon="image"></span></span><span class="zone-label">1-B<small>Media</small></span></button>
+            <button class="zone-chip" data-zone="C" type="button"><span class="zone-thumb" id="na_zoneThumbC"><span data-icon="image"></span></span><span class="zone-label">1-C<small>Abajo</small></span></button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">Espectro NIR</div>
+          <label class="dropzone" id="na_nirDropzone" for="na_nirFileInput" style="min-height:200px;">
+            <span data-icon="upload"></span>
+            <strong>Archivo NIR (.csv o .xlsx)</strong>
+            <span>rango 900–1700 nm</span>
+            <div class="file-chip" id="na_nirChip" style="display:none;"><span data-icon="checkCircle"></span><span id="na_nirFileName"></span></div>
+          </label>
+          <input type="file" id="na_nirFileInput" accept=".csv,.xlsx,.xls" style="display:none;">
+        </div>
+
+        <div>
+          <div class="section-label">Colorimetría</div>
+          <label class="dropzone" id="na_colorDropzone" for="na_colorFileInput" style="min-height:200px;">
+            <span data-icon="upload"></span>
+            <strong>Imagen para L*, a*, b*</strong>
+            <span>.jpg / .png</span>
+            <div class="file-chip" id="na_colorChip" style="display:none;"><span data-icon="checkCircle"></span><span id="na_colorFileName"></span></div>
+          </label>
+          <input type="file" id="na_colorFileInput" accept="image/*" style="display:none;">
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:20px;">
+        <label for="na_notas">Notas (opcional)</label>
+        <textarea id="na_notas" placeholder="Ingrese alguna observación..."></textarea>
+      </div>
+
+      <div class="extended-actions">
+        <button class="btn btn-outline" id="na_clearBtn" style="flex:0 0 160px;"><span data-icon="trash"></span>Limpiar</button>
+        <button class="btn btn-primary" id="na_predictBtn" style="flex:0 0 240px;"><span data-icon="play"></span><span id="na_predictLabel">Predecir Calidad</span></button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-header-icon"><span data-icon="trendingUp"></span></div>
+          <div class="card-title">Resultado de la Predicción</div>
+        </div>
+      </div>
+      <div class="result-row">
+        <div class="result-box" id="na_resultBox">
+          <div class="result-status"><span data-icon="checkCircle"></span><b id="na_resultLabel">—</b></div>
+          <div class="result-conf">Confianza del modelo (Stacking)<br><b id="na_resultConfInline">—</b></div>
+        </div>
+        <div class="donut-wrap">
+          <svg viewBox="0 0 140 140" width="100" height="100">
+            <circle cx="70" cy="70" r="54" stroke="#EAF2EC" stroke-width="14" fill="none"/>
+            <circle cx="70" cy="70" r="54" stroke="#1E8E4A" stroke-width="14" fill="none" stroke-linecap="round" id="na_donutRing" stroke-dasharray="339.3" stroke-dashoffset="339.3" transform="rotate(-90 70 70)"/>
+          </svg>
+          <div class="donut-pct" id="na_donutPct">—</div>
+          <div class="donut-caption">Confianza</div>
+        </div>
+      </div>
+      <div class="prob-section">
+        <div class="prob-row"><div class="prob-name">Buena</div><div class="prob-track"><div class="prob-fill buena" id="na_probBuenaBar" style="width:0%;"></div></div><div class="prob-val" id="na_probBuenaVal">0%</div></div>
+        <div class="prob-row"><div class="prob-name">Regular</div><div class="prob-track"><div class="prob-fill regular" id="na_probRegularBar" style="width:0%;"></div></div><div class="prob-val" id="na_probRegularVal">0%</div></div>
+        <div class="prob-row"><div class="prob-name">Mala</div><div class="prob-track"><div class="prob-fill mala" id="na_probMalaBar" style="width:0%;"></div></div><div class="prob-val" id="na_probMalaVal">0%</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-datos">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-header-icon"><span data-icon="database"></span></div>
+          <div>
+            <div class="card-title">Datos y Muestras</div>
+            <div class="card-sub">Banco de imágenes por variedad y zona de análisis óptico.</div>
+          </div>
+        </div>
+        <button class="btn btn-primary card-header-actions" id="addSampleBtn"><span data-icon="plus"></span>Agregar muestra</button>
+      </div>
+
+      <div class="tabs" id="datosVarietyTabs">
+        <button class="vtab-btn active" data-variety="PS">Seda (PS)</button>
+        <button class="vtab-btn" data-variety="PB">Bizcocho (PB)</button>
+        <button class="vtab-btn" data-variety="PM">Manzano (PM)</button>
+      </div>
+
+      <div class="sample-meta-row">
+        <span><span data-icon="target"></span>Procedencia: <b>Selva Central — Chanchamayo, Pichanaqui</b></span>
+        <span><span data-icon="image"></span>Zonas por muestra: <b>1-A Superior · 1-B Media · 1-C Abajo</b></span>
+      </div>
+
+      <div class="sample-grid" id="sampleGrid"></div>
+      <input type="file" id="sampleFileInput" accept="image/*" style="display:none;">
+    </div>
+  </section>
+  <section class="view" id="view-modelos">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-header-icon"><span data-icon="share2"></span></div>
+          <div>
+            <div class="card-title">Arquitectura del Modelo — Ensamble Stacking</div>
+            <div class="card-sub">Pipeline de dos niveles: modelos base independientes + meta-modelo combinador.</div>
+          </div>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 960 260" width="100%" style="overflow:visible;">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="#B9CDBF"/>
+          </marker>
+        </defs>
+
+        <!-- Entrada -->
+        <rect class="flow-box accent" x="10" y="106" width="130" height="52" rx="10"/>
+        <text class="flow-label" x="75" y="128" text-anchor="middle">Espectro NIR</text>
+        <text class="flow-sub" x="75" y="142" text-anchor="middle">800–1700 nm (configurable)</text>
+
+        <!-- Preprocesamiento -->
+        <rect class="flow-box" x="185" y="106" width="150" height="52" rx="10"/>
+        <text class="flow-label" x="260" y="124" text-anchor="middle">Preprocesamiento</text>
+        <text class="flow-sub" x="260" y="138" text-anchor="middle">SNV + Savitzky-Golay</text>
+        <text class="flow-sub" x="260" y="150" text-anchor="middle">+ colorimetría L*a*b*</text>
+
+        <!-- Base models -->
+        <rect class="flow-box" x="400" y="8" width="160" height="46" rx="9"/>
+        <text class="flow-label" x="480" y="27" text-anchor="middle">Random Forest</text>
+        <text class="flow-sub" x="480" y="40" text-anchor="middle">500 árboles</text>
+
+        <rect class="flow-box" x="400" y="66" width="160" height="46" rx="9"/>
+        <text class="flow-label" x="480" y="85" text-anchor="middle">XGBoost</text>
+        <text class="flow-sub" x="480" y="98" text-anchor="middle">regularización L1/L2</text>
+
+        <rect class="flow-box" x="400" y="124" width="160" height="46" rx="9"/>
+        <text class="flow-label" x="480" y="143" text-anchor="middle">SVR</text>
+        <text class="flow-sub" x="480" y="156" text-anchor="middle">kernel RBF</text>
+
+        <rect class="flow-box" x="400" y="182" width="160" height="46" rx="9"/>
+        <text class="flow-label" x="480" y="201" text-anchor="middle">KNN</text>
+        <text class="flow-sub" x="480" y="214" text-anchor="middle">k=5 (ajustable)</text>
+
+        <!-- Meta modelo -->
+        <rect class="flow-box dark" x="640" y="106" width="150" height="52" rx="10"/>
+        <text class="flow-label" x="715" y="128" text-anchor="middle" fill="#fff" style="fill:#fff;">Meta-modelo</text>
+        <text class="flow-sub" x="715" y="142" text-anchor="middle" style="fill:#DDF3E3;">Regresión Logística</text>
+
+        <!-- Salida -->
+        <rect class="flow-box accent" x="825" y="98" width="125" height="68" rx="10"/>
+        <text class="flow-label" x="887" y="120" text-anchor="middle">Calidad Interna</text>
+        <text class="flow-sub" x="887" y="134" text-anchor="middle">Buena / Regular / Mala</text>
+        <text class="flow-sub" x="887" y="147" text-anchor="middle">+ % confianza</text>
+
+        <!-- Arrows -->
+        <path class="flow-arrow" d="M140,132 L183,132" marker-end="url(#arrow)"/>
+        <path class="flow-arrow" d="M335,132 C365,132 365,31 398,31" marker-end="url(#arrow)"/>
+        <path class="flow-arrow" d="M335,132 C365,132 365,89 398,89" marker-end="url(#arrow)"/>
+        <path class="flow-arrow" d="M335,132 C365,132 365,147 398,147" marker-end="url(#arrow)"/>
+        <path class="flow-arrow" d="M335,132 C365,132 365,205 398,205" marker-end="url(#arrow)"/>
+        <path class="flow-arrow" d="M560,31 C605,31 605,120 638,128" marker-end="url(#arrow)"/>
+        <path class="flow-arrow" d="M560,89 C605,89 605,124 638,130" marker-end="url(#arrow)"/>
+        <path class="flow-arrow" d="M560,147 C605,147 605,136 638,132" marker-end="url(#arrow)"/>
+        <path class="flow-arrow" d="M560,205 C605,205 605,140 638,134" marker-end="url(#arrow)"/>
+        <path class="flow-arrow" d="M790,132 L823,132" marker-end="url(#arrow)"/>
+      </svg>
+
+      <div class="diagram-note">
+        <span data-icon="info"></span>
+        <span><b>°Brix</b> se usa únicamente como variable objetivo durante el entrenamiento — no se solicita en la predicción, para no destruir la muestra. El <b>pH</b> mostró muy poca variabilidad en la caracterización (concentrado entre 4 y 5), por lo que se mantiene solo como referencia y no como predictor principal.</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-header-icon"><span data-icon="database"></span></div>
+          <div class="card-title">Hiperparámetros por modelo</div>
+        </div>
+      </div>
+      <table class="hparam-table">
+        <thead>
+          <tr><th>Modelo</th><th>Tipo</th><th>Hiperparámetros clave</th><th>Rol en el ensamble</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="model-name">Random Forest</td><td class="model-type">Bosques aleatorios</td><td>n_estimators = 500</td><td>Modelo base (Nivel 1)</td></tr>
+          <tr><td class="model-name">XGBoost</td><td class="model-type">Árboles de gradiente</td><td>regularización L1/L2 estricta</td><td>Modelo base (Nivel 1)</td></tr>
+          <tr><td class="model-name">SVR</td><td class="model-type">Máquinas de soporte vectorial</td><td>kernel = RBF</td><td>Modelo base (Nivel 1)</td></tr>
+          <tr><td class="model-name">KNN</td><td class="model-type">K-vecinos cercanos</td><td>k = 5 (ajustable)</td><td>Modelo base (Nivel 1)</td></tr>
+          <tr><td class="model-name">Regresión Logística</td><td class="model-type">Modelo lineal (multinomial)</td><td>combina las 4 salidas base</td><td>Meta-modelo (Nivel 2)</td></tr>
+        </tbody>
+      </table>
+      <div class="table-foot">
+        <span>Preprocesamiento espectral: <b style="color:var(--text-dark); font-weight:700;">SNV + Savitzky-Golay</b> (window_length=15, polyorder=2, deriv=2)</span>
+        <span>Rendimiento Stacking (CV): <b>0.926</b></span>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="view-resultados">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-header-icon"><span data-icon="barchart"></span></div>
+          <div>
+            <div class="card-title">Resultados — Vista Consolidada</div>
+            <div class="card-sub">Desempeño agregado del ensamble Stacking sobre todas las muestras analizadas.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-box"><div class="v">128</div><div class="k">Muestras analizadas</div></div>
+        <div class="kpi-box buena"><div class="v">78%</div><div class="k">Buena</div></div>
+        <div class="kpi-box regular"><div class="v">17%</div><div class="k">Regular</div></div>
+        <div class="kpi-box mala"><div class="v">5%</div><div class="k">Mala</div></div>
+      </div>
+
+      <div class="card-sub" style="margin-bottom:6px;">Distribución de calidad interna predicha</div>
+      <div class="dist-bar">
+        <div class="dist-seg buena" style="width:78%;"></div>
+        <div class="dist-seg regular" style="width:17%;"></div>
+        <div class="dist-seg mala" style="width:5%;"></div>
+      </div>
+      <div class="dist-legend">
+        <span><span class="dist-dot" style="background:var(--green);"></span>Buena · 100 muestras</span>
+        <span><span class="dist-dot" style="background:var(--amber);"></span>Regular · 22 muestras</span>
+        <span><span class="dist-dot" style="background:var(--red);"></span>Mala · 6 muestras</span>
+      </div>
+
+      <div class="card-sub" style="margin-bottom:10px;">Exactitud del modelo por variedad</div>
+      <table>
+        <thead><tr><th>Variedad</th><th>Muestras</th><th>Exactitud (Stacking)</th><th>Confianza promedio</th></tr></thead>
+        <tbody>
+          <tr><td class="model-name">Plátano Seda (PS)</td><td>46</td><td>93.8%</td><td>92.1%</td></tr>
+          <tr><td class="model-name">Plátano Bizcocho (PB)</td><td>41</td><td>91.4%</td><td>89.6%</td></tr>
+          <tr><td class="model-name">Plátano Manzano (PM)</td><td>41</td><td>92.5%</td><td>90.8%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="view" id="view-reportes">
+    <div class="analysis-grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon"><span data-icon="filetext"></span></div>
+            <div>
+              <div class="card-title">Generar Reporte</div>
+              <div class="card-sub">Incluye ID de muestra, variedad, procedencia, fecha/hora, espectro procesado y resultado de calidad.</div>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="reportSample">Muestra</label>
+          <select id="reportSample"></select>
+          <span style="display:block; font-size:11px; color:var(--text-faint); margin-top:6px;">Las fotos de 1-A, 1-B y 1-C se toman del banco en <b style="color:var(--text-muted);">Datos y Muestras</b>.</span>
+        </div>
+        <div class="field">
+          <label>Formato</label>
+          <div class="format-row" id="formatRow">
+            <button class="format-chip active" data-fmt="pdf" type="button"><span data-icon="filetext"></span>PDF</button>
+            <button class="format-chip" data-fmt="excel" type="button"><span data-icon="database"></span>Excel</button>
+            <button class="format-chip" data-fmt="csv" type="button"><span data-icon="download"></span>CSV</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="generateReportBtn" style="margin-top:8px;"><span data-icon="download"></span>Generar y descargar reporte</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon"><span data-icon="clock"></span></div>
+            <div class="card-title">Reportes recientes</div>
+          </div>
+        </div>
+        <div id="reportList">
+          <div class="report-item">
+            <div class="report-icon"><span data-icon="filetext"></span></div>
+            <div class="report-meta"><div class="report-name">Reporte_PS-1A_16-06-2026.pdf</div><div class="report-sub">Plátano Seda · BUENA (94.3%)</div></div>
+          </div>
+          <div class="report-item">
+            <div class="report-icon"><span data-icon="database"></span></div>
+            <div class="report-meta"><div class="report-name">Consolidado_Junio2026.xlsx</div><div class="report-sub">128 muestras · 3 variedades</div></div>
+          </div>
+          <div class="report-item">
+            <div class="report-icon"><span data-icon="download"></span></div>
+            <div class="report-meta"><div class="report-name">Historial_predicciones.csv</div><div class="report-sub">Exportación completa del historial</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-header-icon"><span data-icon="image"></span></div>
+          <div>
+            <div class="card-title">Análisis Rápido por Color</div>
+            <div class="card-sub">Sube una sola foto del plátano: el sistema detecta su estado según el color dominante — negro = mal estado, verde = aún no, amarillo/naranja = comestible — y genera un PDF con el resultado.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="extended-grid">
+        <div>
+          <label class="dropzone" id="colorAnalysisDropzone" for="colorAnalysisInput" style="min-height:220px;">
+            <span data-icon="upload"></span>
+            <strong>Sube una foto del plátano</strong>
+            <span>JPG o PNG</span>
+          </label>
+          <input type="file" id="colorAnalysisInput" accept="image/*" style="display:none;">
+        </div>
+
+        <div id="colorAnalysisResult" style="display:none;">
+          <div class="section-label">Composición de color detectada</div>
+          <div class="prob-row"><div class="prob-name" style="width:118px;">Amarillo / Naranja</div><div class="prob-track"><div class="prob-fill buena" id="caYellowBar" style="width:0%;"></div></div><div class="prob-val" id="caYellowVal">0%</div></div>
+          <div class="prob-row"><div class="prob-name" style="width:118px;">Verde</div><div class="prob-track"><div class="prob-fill verdegreen" id="caGreenBar" style="width:0%;"></div></div><div class="prob-val" id="caGreenVal">0%</div></div>
+          <div class="prob-row"><div class="prob-name" style="width:118px;">Negro / manchas</div><div class="prob-track"><div class="prob-fill mala" id="caBlackBar" style="width:0%;"></div></div><div class="prob-val" id="caBlackVal">0%</div></div>
+
+          <div class="result-box" id="caResultBox" style="margin-top:14px;">
+            <div class="result-status"><span data-icon="checkCircle"></span><b id="caResultLabel">—</b></div>
+            <div class="result-conf" id="caResultDesc"></div>
+          </div>
+
+          <button class="btn btn-primary" id="caDownloadPdfBtn" style="margin-top:12px; width:100%;"><span data-icon="download"></span>Descargar PDF con este resultado</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="view-historial">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-header-icon"><span data-icon="clock"></span></div>
+          <div>
+            <div class="card-title">Historial de Predicciones</div>
+            <div class="card-sub">Registro cronológico de todas las muestras analizadas por el sistema.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="search-input">
+          <span data-icon="search"></span>
+          <input type="text" placeholder="Buscar por ID de muestra (ej. PS-1A)">
+        </div>
+        <select>
+          <option>Todas las variedades</option>
+          <option>Plátano Seda</option>
+          <option>Plátano Bizcocho</option>
+          <option>Plátano Manzano</option>
+        </select>
+        <select>
+          <option>Todos los resultados</option>
+          <option>Buena</option>
+          <option>Regular</option>
+          <option>Mala</option>
+        </select>
+      </div>
+
+      <table>
+        <thead><tr><th>ID Muestra</th><th>Variedad</th><th>Zona</th><th>Fecha</th><th>Resultado</th><th>Confianza</th><th></th></tr></thead>
+        <tbody>
+          <tr><td class="model-name">PS-1A</td><td>Seda</td><td>Superior</td><td>16/06/2026 10:30</td><td><span class="badge-quality buena">Buena</span></td><td>94.3%</td><td><span class="row-action">Ver</span></td></tr>
+          <tr><td class="model-name">PS-1B</td><td>Seda</td><td>Media</td><td>16/06/2026 10:22</td><td><span class="badge-quality buena">Buena</span></td><td>91.7%</td><td><span class="row-action">Ver</span></td></tr>
+          <tr><td class="model-name">PB-1A</td><td>Bizcocho</td><td>Superior</td><td>16/06/2026 09:58</td><td><span class="badge-quality regular">Regular</span></td><td>72.4%</td><td><span class="row-action">Ver</span></td></tr>
+          <tr><td class="model-name">PM-1C</td><td>Manzano</td><td>Abajo</td><td>15/06/2026 17:41</td><td><span class="badge-quality mala">Mala</span></td><td>88.9%</td><td><span class="row-action">Ver</span></td></tr>
+          <tr><td class="model-name">PM-1A</td><td>Manzano</td><td>Superior</td><td>15/06/2026 17:33</td><td><span class="badge-quality buena">Buena</span></td><td>95.1%</td><td><span class="row-action">Ver</span></td></tr>
+          <tr><td class="model-name">PB-1C</td><td>Bizcocho</td><td>Abajo</td><td>15/06/2026 16:50</td><td><span class="badge-quality buena">Buena</span></td><td>89.4%</td><td><span class="row-action">Ver</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="view" id="view-config">
+    <div class="config-grid">
+      <div class="card">
+        <div class="config-section">
+          <div class="config-section-title">Parámetros del sensor</div>
+          <div class="radio-row">
+            <label class="radio-chip active" data-radio="rango"><input type="radio" name="rango" checked>NIR 900–1700 nm</label>
+            <label class="radio-chip" data-radio="rango"><input type="radio" name="rango">SWNIR 800–1100 nm</label>
+          </div>
+          <div class="config-row">
+            <div><div class="k">Preprocesamiento SNV + Savitzky-Golay</div><div class="d">window_length=15, polyorder=2, deriv=2</div></div>
+            <button class="toggle on" data-toggle></button>
+          </div>
+        </div>
+
+        <div class="config-section">
+          <div class="config-section-title">Parámetros del modelo</div>
+          <div class="config-row">
+            <div><div class="k">Umbral mínimo de confianza</div><div class="d">Predicciones por debajo se marcan para revisión</div></div>
+            <input type="number" class="num-input" value="70" min="0" max="100">
+          </div>
+          <div class="config-row">
+            <div><div class="k">Meta-modelo</div></div>
+            <select style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12.5px;">
+              <option>Regresión Logística</option>
+              <option>Ridge</option>
+            </select>
+          </div>
+          <div class="config-row">
+            <div><div class="k">Re-entrenar modelo</div><div class="d">Última vez: 16/06/2026</div></div>
+            <button class="btn btn-outline btn-sm" type="button">Re-entrenar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="config-section">
+          <div class="config-section-title">Procedencia por defecto</div>
+          <div class="static-field">Selva Central — Chanchamayo, Pichanaqui</div>
+        </div>
+
+        <div class="config-section">
+          <div class="config-section-title">Variedades habilitadas</div>
+          <div class="config-row"><div class="k">Plátano Seda (PS)</div><button class="toggle on" data-toggle></button></div>
+          <div class="config-row"><div class="k">Plátano Bizcocho (PB)</div><button class="toggle on" data-toggle></button></div>
+          <div class="config-row"><div class="k">Plátano Manzano (PM)</div><button class="toggle on" data-toggle></button></div>
+        </div>
+
+        <div class="config-section">
+          <div class="config-section-title">Usuarios</div>
+          <div class="config-row"><div><div class="k">Investigador</div><div class="d">Administrador</div></div><span class="row-action">Editar</span></div>
+          <button class="btn btn-outline btn-sm" style="margin-top:10px;" type="button"><span data-icon="plus"></span>Invitar usuario</button>
+        </div>
+
+        <button class="btn btn-primary" id="saveConfigBtn" style="margin-top:6px;">Guardar cambios</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"><span data-icon="checkCircle"></span><span id="toastMsg">Configuración guardada</span></div>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* ---------- ICONS ---------- */
+const ICONS = {
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>',
+  flask:'<path d="M9 3h6"/><path d="M10 3v6l-6 10a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3l-6-10V3"/>',
+  database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>',
+  share2:'<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 10.8l7.5-3.7"/><path d="M8.2 13.2l7.5 3.7"/>',
+  barchart:'<rect x="4" y="12" width="3" height="8" rx="0.6"/><rect x="10.5" y="7" width="3" height="13" rx="0.6"/><rect x="17" y="3" width="3" height="17" rx="0.6"/>',
+  filetext:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 13a7.97 7.97 0 000-2l2-1.6-2-3.4-2.4 1a8 8 0 00-1.7-1L15 3h-4l-.3 2.4a8 8 0 00-1.7 1l-2.4-1-2 3.4L6.6 11a7.97 7.97 0 000 2l-2 1.6 2 3.4 2.4-1a8 8 0 001.7 1L11 21h4l.3-2.4a8 8 0 001.7-1l2.4 1 2-3.4z"/>',
+  menu:'<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>',
+  bell:'<path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 004 0"/>',
+  checkCircle:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+  trendingUp:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle class="dot" cx="12" cy="12" r="1.1"/>',
+  chevronLeft:'<path d="M15 18l-6-6 6-6"/>',
+  chevronRight:'<path d="M9 18l6-6-6-6"/>',
+  chevronDown:'<path d="M6 9l6 6 6-6"/>',
+  trash:'<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13a2 2 0 002 2h6a2 2 0 002-2l1-13"/><path d="M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3"/>',
+  play:'<path d="M6 4l14 8-14 8z"/>',
+  maximize:'<path d="M8 3H3v5"/><path d="M16 21h5v-5"/><path d="M3 3l7 7"/><path d="M21 21l-7-7"/>',
+  info:'<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle class="dot" cx="12" cy="7.6" r="1"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>',
+  upload:'<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-5 3 3 4-5 4 5"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  download:'<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/>',
+  search:'<circle cx="10" cy="10" r="6.5"/><path d="M20 20l-5.5-5.5"/>'
+};
+function iconSvg(name){ return `<svg class="icon" viewBox="0 0 24 24">${ICONS[name]||''}</svg>`; }
+document.querySelectorAll('[data-icon]').forEach(el=>{
+  const name = el.getAttribute('data-icon');
+  if(ICONS[name]){
+    el.innerHTML = `<svg class="icon" viewBox="0 0 24 24">${ICONS[name]}</svg>`;
+  }
+});
+
+/* ---------- SEGURIDAD: si una imagen falla al cargar, ocultarla en vez de mostrar el ícono roto ---------- */
+document.addEventListener('error', function(e){
+  const t = e.target;
+  if(!t || t.tagName !== 'IMG') return;
+  if(t.id === 'na_previewImg' || t.id === 'previewImg'){
+    t.style.display = 'none';
+    const wrap = t.closest('.carousel');
+    const emptyEl = wrap && wrap.querySelector('.preview-empty');
+    if(emptyEl) emptyEl.style.display = 'flex';
+  } else if(t.closest('.sample-thumb')){
+    t.closest('.sample-thumb').innerHTML = iconSvg('image');
+  } else if(t.closest('.zone-thumb')){
+    t.closest('.zone-thumb').innerHTML = iconSvg('image');
+  }
+}, true);
+
+/* ---------- SIDEBAR NAV ---------- */
+const navItems = document.querySelectorAll('.nav-item');
+const views = document.querySelectorAll('.view');
+navItems.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    navItems.forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const target = 'view-' + btn.dataset.view;
+    views.forEach(v=>v.classList.toggle('active', v.id === target));
+  });
+});
+
+/* ---------- TABS ---------- */
+const tabBtns = document.querySelectorAll('.tab-btn');
+const tabPanels = document.querySelectorAll('.tab-panel');
+tabBtns.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    tabBtns.forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    tabPanels.forEach(p=>p.classList.toggle('active', p.dataset.panel === btn.dataset.tab));
+  });
+});
+
+/* ---------- ZONA DE MUESTRA (1-A / 1-B / 1-C) + CARGA REAL DE IMAGEN ---------- */
+const zoneState = { A:null, B:null, C:null };
+let activeZone = 'A';
+const zoneMeta = { A:'1-A (Parte Superior)', B:'1-B (Parte Media)', C:'1-C (Parte Abajo)' };
+
+function updateIdMuestra(){
+  const code = document.getElementById('variedad').value;
+  document.getElementById('idMuestra').value = `${code}-1${activeZone}`;
+}
+function renderZonePreview(){
+  const empty = document.getElementById('previewEmptyInner');
+  const img = document.getElementById('previewImg');
+  const src = zoneState[activeZone];
+  if(src){
+    img.src = src; img.style.display = 'block'; empty.style.display = 'none';
+  } else {
+    img.style.display = 'none'; empty.style.display = 'flex';
+    document.getElementById('previewEmptyTitle').textContent = `Sube la foto — Zona ${zoneMeta[activeZone]}`;
+  }
+  document.querySelectorAll('#zoneRow .zone-chip').forEach(ch=>{
+    ch.classList.toggle('active', ch.dataset.zone === activeZone);
+  });
+  updateIdMuestra();
+}
+function updateZoneThumb(zone){
+  const el = document.getElementById('zoneThumb'+zone);
+  if(zoneState[zone]) el.innerHTML = `<img src="${zoneState[zone]}" alt="Zona ${zone}">`;
+}
+document.querySelectorAll('#zoneRow .zone-chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{ activeZone = chip.dataset.zone; renderZonePreview(); });
+});
+document.getElementById('previewEmptyInner').addEventListener('click', ()=>{
+  document.getElementById('zoneFileInput').click();
+});
+document.getElementById('previewImg').addEventListener('click', ()=>{
+  document.getElementById('zoneFileInput').click();
+});
+document.getElementById('zoneFileInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(file){
+    const reader = new FileReader();
+    reader.onload = ev => {
+      zoneState[activeZone] = ev.target.result;
+      renderZonePreview();
+      updateZoneThumb(activeZone);
+    };
+    reader.readAsDataURL(file);
+  }
+});
+document.getElementById('variedad').addEventListener('change', updateIdMuestra);
+renderZonePreview();
+
+/* ---------- FILE DROPZONES ---------- */
+function wireDropzone(dzId, inputId, chipId, nameId){
+  const input = document.getElementById(inputId);
+  const chip = document.getElementById(chipId);
+  const nameEl = document.getElementById(nameId);
+  const dz = document.getElementById(dzId);
+  input.addEventListener('change', ()=>{
+    if(input.files && input.files[0]){
+      nameEl.textContent = input.files[0].name;
+      chip.style.display = 'flex';
+      dz.classList.add('has-file');
+    }
+  });
+}
+wireDropzone('nirDropzone','nirFileInput','nirChip','nirFileName');
+wireDropzone('colorDropzone','colorFileInput','colorChip','colorFileName');
+
+/* ---------- DROPDOWNS ---------- */
+function wireDropdownToggle(btnId, ddId){
+  const btn = document.getElementById(btnId);
+  const dd = document.getElementById(ddId);
+  btn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    dd.classList.toggle('open');
+  });
+}
+wireDropdownToggle('bellBtn','bellDropdown');
+wireDropdownToggle('profileBtn','profileDropdown');
+document.addEventListener('click', ()=>{
+  document.getElementById('bellDropdown').classList.remove('open');
+  document.getElementById('profileDropdown').classList.remove('open');
+});
+
+/* ---------- CLEAR FORM ---------- */
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  document.getElementById('variedad').selectedIndex = 0;
+  document.getElementById('notas').value = '';
+  ['nirChip','colorChip'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('nirDropzone').classList.remove('has-file');
+  document.getElementById('colorDropzone').classList.remove('has-file');
+  zoneState.A = zoneState.B = zoneState.C = null;
+  ['A','B','C'].forEach(z=>{ document.getElementById('zoneThumb'+z).innerHTML = iconSvg('image'); });
+  activeZone = 'A';
+  renderZonePreview();
+});
+
+/* ---------- PREDICT SIMULATION ---------- */
+const donutRing = document.getElementById('donutRing');
+const CIRC = 339.3;
+function updateDonut(pct){
+  const offset = CIRC - (pct/100)*CIRC;
+  donutRing.setAttribute('stroke-dashoffset', offset);
+}
+function setResultClass(cls){
+  const box = document.getElementById('resultBox');
+  box.classList.remove('warn','bad');
+  if(cls==='regular') box.classList.add('warn');
+  if(cls==='mala') box.classList.add('bad');
+}
+let predsToday = 23, muestrasTotal = 128;
+
+document.getElementById('predictBtn').addEventListener('click', function(){
+  const btn = this;
+  const label = document.getElementById('predictLabel');
+  btn.disabled = true;
+  const originalHTML = label.textContent;
+  label.innerHTML = '';
+  const spinner = document.createElement('span');
+  spinner.className = 'spinner';
+  btn.querySelector('[data-icon]')?.remove();
+  label.textContent = 'Procesando...';
+  btn.prepend(spinner);
+
+  setTimeout(()=>{
+    // pseudo-random but plausible outcome
+    const roll = Math.random();
+    let cls, base;
+    if(roll < 0.68){ cls='buena'; base=[88,97]; }
+    else if(roll < 0.90){ cls='regular'; base=[55,80]; }
+    else { cls='mala'; base=[70,95]; }
+
+    let pBuena, pRegular, pMala;
+    if(cls==='buena'){
+      pBuena = base[0] + Math.random()*(base[1]-base[0]);
+      pRegular = (100-pBuena) * (0.6+Math.random()*0.3);
+      pMala = 100 - pBuena - pRegular;
+    } else if(cls==='regular'){
+      pRegular = base[0] + Math.random()*(base[1]-base[0]);
+      pBuena = (100-pRegular) * (0.4+Math.random()*0.4);
+      pMala = 100 - pRegular - pBuena;
+    } else {
+      pMala = base[0] + Math.random()*(base[1]-base[0]);
+      pRegular = (100-pMala) * (0.5+Math.random()*0.3);
+      pBuena = 100 - pMala - pRegular;
+    }
+    pBuena = Math.max(0, pBuena); pRegular = Math.max(0, pRegular); pMala = Math.max(0, pMala);
+
+    const conf = ({buena:pBuena, regular:pRegular, mala:pMala})[cls];
+
+    document.getElementById('resultLabel').textContent = cls.toUpperCase();
+    document.getElementById('resultConfInline').textContent = conf.toFixed(1)+'%';
+    document.getElementById('donutPct').textContent = conf.toFixed(1)+'%';
+    updateDonut(conf);
+    setResultClass(cls);
+
+    document.getElementById('probBuenaBar').style.width = pBuena.toFixed(1)+'%';
+    document.getElementById('probBuenaVal').textContent = pBuena.toFixed(1)+'%';
+    document.getElementById('probRegularBar').style.width = pRegular.toFixed(1)+'%';
+    document.getElementById('probRegularVal').textContent = pRegular.toFixed(1)+'%';
+    document.getElementById('probMalaBar').style.width = pMala.toFixed(1)+'%';
+    document.getElementById('probMalaVal').textContent = pMala.toFixed(1)+'%';
+
+    // small colorimetry / maturity jitter for realism
+    document.getElementById('lStar').textContent = (68+Math.random()*10).toFixed(2);
+    document.getElementById('aStar').textContent = (-2-Math.random()*3).toFixed(2);
+    document.getElementById('bStar').textContent = (15+Math.random()*8).toFixed(2);
+    document.getElementById('madurez').textContent = (1.8+Math.random()*2.4).toFixed(2);
+
+    predsToday += 1; muestrasTotal += 1;
+    document.getElementById('statPredicciones').textContent = predsToday;
+    document.getElementById('statMuestras').textContent = muestrasTotal;
+    const now = new Date();
+    const hh = now.getHours()%12 || 12;
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const ampm = now.getHours() >= 12 ? 'p. m.' : 'a. m.';
+    document.getElementById('lastTime').textContent = `${hh}:${mm} ${ampm}`;
+
+    spinner.remove();
+    label.textContent = 'Predecir Calidad';
+    const icon = document.createElement('span');
+    icon.setAttribute('data-icon','play');
+    icon.innerHTML = `<svg class="icon" viewBox="0 0 24 24">${ICONS.play}</svg>`;
+    btn.prepend(icon);
+    btn.disabled = false;
+  }, 1200);
+});
+
+updateDonut(94.3);
+
+/* ---------- DATOS Y MUESTRAS: banco de muestras ---------- */
+let sampleCounter = { PS:2, PB:2, PM:2 };
+let sampleImages = {};
+let activeVariety = 'PS';
+const zoneLabelsFull = { A:'1-A · Superior', B:'1-B · Media', C:'1-C · Abajo' };
+
+function renderSampleGrid(){
+  const grid = document.getElementById('sampleGrid');
+  if(!grid) return;
+  let html = '';
+  for(let i=1; i<=sampleCounter[activeVariety]; i++){
+    const num = String(i).padStart(3,'0');
+    html += `<div class="sample-group-label">${activeVariety}-${num}</div>`;
+    ['A','B','C'].forEach(z=>{
+      const key = `${activeVariety}-${num}-${z}`;
+      const img = sampleImages[key];
+      html += `<div class="sample-card">
+        <div class="sample-thumb" data-key="${key}">${img ? `<img src="${img}" alt="">` : iconSvg('image')}</div>
+        <div class="sample-id">${activeVariety}-${num}</div>
+        <div class="sample-zone">${zoneLabelsFull[z]}</div>
+      </div>`;
+    });
+  }
+  grid.innerHTML = html;
+  grid.querySelectorAll('.sample-thumb').forEach(th=>{
+    th.addEventListener('click', ()=>{
+      sampleUploadTarget = th.dataset.key;
+      document.getElementById('sampleFileInput').click();
+    });
+  });
+}
+let sampleUploadTarget = null;
+const sampleFileInputEl = document.getElementById('sampleFileInput');
+if(sampleFileInputEl){
+  sampleFileInputEl.addEventListener('change', e=>{
+    const file = e.target.files[0];
+    if(file && sampleUploadTarget){
+      const reader = new FileReader();
+      reader.onload = ev => { sampleImages[sampleUploadTarget] = ev.target.result; renderSampleGrid(); };
+      reader.readAsDataURL(file);
+    }
+  });
+}
+document.querySelectorAll('#datosVarietyTabs .vtab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#datosVarietyTabs .vtab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeVariety = btn.dataset.variety;
+    renderSampleGrid();
+  });
+});
+const addSampleBtnEl = document.getElementById('addSampleBtn');
+if(addSampleBtnEl){
+  addSampleBtnEl.addEventListener('click', ()=>{
+    sampleCounter[activeVariety] += 1;
+    renderSampleGrid();
+    if(typeof populateReportSampleOptions === 'function') populateReportSampleOptions();
+  });
+}
+renderSampleGrid();
+
+/* ---------- REPORTES: generación real de PDF / Excel / CSV ---------- */
+const varietyNames = { PS:'Plátano Seda', PB:'Plátano Bizcocho', PM:'Plátano Manzano' };
+
+function populateReportSampleOptions(){
+  const sel = document.getElementById('reportSample');
+  if(!sel) return;
+  const prevValue = sel.value;
+  let html = '';
+  ['PS','PB','PM'].forEach(v=>{
+    const count = sampleCounter[v] || 0;
+    for(let i=1; i<=count; i++){
+      const num = String(i).padStart(3,'0');
+      html += `<option value="${v}-${num}">${v}-${num} — ${varietyNames[v]}</option>`;
+    }
+  });
+  sel.innerHTML = html;
+  if(prevValue && sel.querySelector(`option[value="${prevValue}"]`)) sel.value = prevValue;
+}
+populateReportSampleOptions();
+
+function computeSampleReadout(){
+  // Simulación consistente con el ensamble: pH y °Brix solo como referencia,
+  // el veredicto sale de las probabilidades por clase (igual que Predecir Calidad).
+  const roll = Math.random();
+  let cls, base;
+  if(roll < 0.7){ cls='buena'; base=[86,97]; }
+  else if(roll < 0.92){ cls='regular'; base=[55,80]; }
+  else { cls='mala'; base=[70,95]; }
+  let pB,pR,pM;
+  if(cls==='buena'){ pB=base[0]+Math.random()*(base[1]-base[0]); pR=(100-pB)*0.7; pM=100-pB-pR; }
+  else if(cls==='regular'){ pR=base[0]+Math.random()*(base[1]-base[0]); pB=(100-pR)*0.55; pM=100-pR-pB; }
+  else { pM=base[0]+Math.random()*(base[1]-base[0]); pR=(100-pM)*0.6; pB=100-pM-pR; }
+  pB=Math.max(0,pB); pR=Math.max(0,pR); pM=Math.max(0,pM);
+  const ph = (4.0 + Math.random()*1.4).toFixed(1);
+  const brix = (18 + Math.random()*8).toFixed(1);
+  return { cls, pB, pR, pM, conf: ({buena:pB, regular:pR, mala:pM})[cls], ph, brix };
+}
+
+function getSampleImages(variety, num){
+  return {
+    A: sampleImages[`${variety}-${num}-A`] || null,
+    B: sampleImages[`${variety}-${num}-B`] || null,
+    C: sampleImages[`${variety}-${num}-C`] || null
+  };
+}
+
+function detectImgFormat(dataUrl){
+  if(dataUrl.indexOf('data:image/png') === 0) return 'PNG';
+  if(dataUrl.indexOf('data:image/webp') === 0) return 'WEBP';
+  return 'JPEG';
+}
+
+function generateBananaReportPDF(variety, num){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const pageW = 210;
+  const margin = 16;
+  const data = computeSampleReadout();
+  const imgs = getSampleImages(variety, num);
+  const varietyName = varietyNames[variety];
+  const today = new Date();
+  const fecha = today.toLocaleDateString('es-PE', { year:'numeric', month:'long', day:'numeric' });
+
+  const green = [30,142,74], greenDark=[22,107,57], amber=[217,119,6], red=[220,38,38], textDark=[19,42,30], textMuted=[107,133,119];
+
+  // Encabezado
+  doc.setFillColor(...greenDark);
+  doc.rect(0,0,pageW,26,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold'); doc.setFontSize(15);
+  doc.text('PlátanoQuality — Reporte de Calidad Interna', margin, 12);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
+  doc.text('Sistema de Predicción mediante Ensamble Stacking', margin, 19);
+
+  // Metadatos de la muestra
+  let y = 36;
+  doc.setTextColor(...textDark);
+  doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text(`Muestra ${variety}-${num}  ·  ${varietyName}`, margin, y);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
+  doc.setTextColor(...textMuted);
+  y += 6;
+  doc.text(`Procedencia: Selva Central — Chanchamayo, Pichanaqui`, margin, y);
+  y += 5;
+  doc.text(`Fecha del reporte: ${fecha}`, margin, y);
+
+  // Imágenes 1-A / 1-B / 1-C
+  y += 9;
+  doc.setTextColor(...textDark);
+  doc.setFont('helvetica','bold'); doc.setFontSize(10.5);
+  doc.text('Imágenes de la muestra (3 zonas)', margin, y);
+  y += 4;
+  const boxW = (pageW - margin*2 - 12) / 3;
+  const boxH = 42;
+  const zoneLabels = [['A','1-A · Superior'], ['B','1-B · Media'], ['C','1-C · Abajo']];
+  zoneLabels.forEach((z, i)=>{
+    const x = margin + i*(boxW+6);
+    doc.setDrawColor(228,237,231);
+    doc.roundedRect(x, y, boxW, boxH, 2, 2);
+    const src = imgs[z[0]];
+    if(src){
+      try{ doc.addImage(src, detectImgFormat(src), x+1.5, y+1.5, boxW-3, boxH-3, undefined, 'FAST'); }catch(e){}
+    } else {
+      doc.setTextColor(...textMuted); doc.setFontSize(8);
+      doc.text('Sin imagen', x+boxW/2, y+boxH/2, { align:'center' });
+    }
+    doc.setTextColor(...textMuted); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+    doc.text(z[1], x+boxW/2, y+boxH+5, { align:'center' });
+  });
+  y += boxH + 12;
+
+  // Indicadores fisicoquímicos
+  doc.setTextColor(...textDark);
+  doc.setFont('helvetica','bold'); doc.setFontSize(10.5);
+  doc.text('Indicadores fisicoquímicos (referenciales)', margin, y);
+  y += 5;
+  const halfW = (pageW - margin*2 - 8)/2;
+  [['pH', data.ph, 'Escala 0–14 · baja variabilidad observada (4–5)'], ['°Brix', data.brix+'°', 'Sólidos solubles · no se usa como entrada del modelo']].forEach((box,i)=>{
+    const x = margin + i*(halfW+8);
+    doc.setFillColor(228,247,234);
+    doc.roundedRect(x, y, halfW, 20, 2, 2, 'F');
+    doc.setTextColor(...greenDark); doc.setFont('helvetica','bold'); doc.setFontSize(13);
+    doc.text(`${box[0]}: ${box[1]}`, x+5, y+9);
+    doc.setTextColor(...textMuted); doc.setFont('helvetica','normal'); doc.setFontSize(7.3);
+    doc.text(doc.splitTextToSize(box[2], halfW-8), x+5, y+15);
+  });
+  y += 28;
+
+  // Gráfico de probabilidad por clase
+  doc.setTextColor(...textDark);
+  doc.setFont('helvetica','bold'); doc.setFontSize(10.5);
+  doc.text('Probabilidad por clase (Ensamble Stacking)', margin, y);
+  y += 6;
+  const chartW = pageW - margin*2 - 30;
+  [['Buena', data.pB, green], ['Regular', data.pR, amber], ['Mala', data.pM, red]].forEach(row=>{
+    doc.setTextColor(...textDark); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+    doc.text(row[0], margin, y+3.2);
+    doc.setFillColor(238,243,239);
+    doc.rect(margin+22, y, chartW, 4, 'F');
+    doc.setFillColor(...row[2]);
+    doc.rect(margin+22, y, chartW*(row[1]/100), 4, 'F');
+    doc.text(row[1].toFixed(1)+'%', margin+22+chartW+3, y+3.2);
+    y += 7;
+  });
+  y += 6;
+
+  // Veredicto
+  const verdictColor = data.cls==='buena' ? green : (data.cls==='regular' ? amber : red);
+  doc.setFillColor(...verdictColor);
+  doc.roundedRect(margin, y, pageW-margin*2, 18, 2, 2, 'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text(`${varietyName}: calidad interna ${data.cls.toUpperCase()} — ${data.conf.toFixed(1)}% de confianza`, pageW/2, y+11, { align:'center' });
+  y += 26;
+
+  doc.setTextColor(...textMuted); doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
+  doc.text(doc.splitTextToSize('El °Brix se emplea únicamente como variable de referencia; no se solicita al usuario durante la predicción para no destruir la muestra. El pH mostró baja variabilidad en la caracterización y se mantiene solo como dato complementario.', pageW-margin*2), margin, y);
+
+  doc.setFontSize(7.5);
+  doc.text(`Generado por PlátanoQuality · ${fecha}`, margin, 287);
+
+  doc.save(`Reporte_${variety}-${num}.pdf`);
+}
+
+function generateSampleCSV(variety, num){
+  const data = computeSampleReadout();
+  const rows = [
+    ['ID Muestra','Variedad','Procedencia','Fecha','pH (ref.)','°Brix (ref.)','Resultado','Confianza (%)'],
+    [`${variety}-${num}`, varietyNames[variety], 'Selva Central - Chanchamayo, Pichanaqui', new Date().toLocaleDateString('es-PE'), data.ph, data.brix, data.cls.toUpperCase(), data.conf.toFixed(1)]
+  ];
+  const csv = rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `Reporte_${variety}-${num}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function generateSampleExcel(variety, num){
+  const data = computeSampleReadout();
+  const row = {
+    'ID Muestra': `${variety}-${num}`,
+    'Variedad': varietyNames[variety],
+    'Procedencia': 'Selva Central - Chanchamayo, Pichanaqui',
+    'Fecha': new Date().toLocaleDateString('es-PE'),
+    'pH (ref.)': data.ph,
+    '°Brix (ref.)': data.brix,
+    'Resultado': data.cls.toUpperCase(),
+    'Confianza (%)': data.conf.toFixed(1)
+  };
+  const ws = XLSX.utils.json_to_sheet([row]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Reporte');
+  XLSX.writeFile(wb, `Reporte_${variety}-${num}.xlsx`);
+}
+
+document.querySelectorAll('#formatRow .format-chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    document.querySelectorAll('#formatRow .format-chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active');
+  });
+});
+const generateReportBtnEl = document.getElementById('generateReportBtn');
+if(generateReportBtnEl){
+  generateReportBtnEl.addEventListener('click', ()=>{
+    const sampleVal = document.getElementById('reportSample').value;
+    if(!sampleVal){ showToast('Primero agrega una muestra en Datos y Muestras'); return; }
+    const [variety, num] = sampleVal.split('-');
+    const fmt = document.querySelector('#formatRow .format-chip.active').dataset.fmt;
+    if(fmt === 'pdf') generateBananaReportPDF(variety, num);
+    else if(fmt === 'excel') generateSampleExcel(variety, num);
+    else generateSampleCSV(variety, num);
+    showToast('Reporte generado y descargado');
+  });
+}
+
+/* ---------- CONFIGURACIÓN ---------- */
+document.querySelectorAll('.radio-chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    const group = chip.querySelector('input').name;
+    document.querySelectorAll(`.radio-chip input[name="${group}"]`).forEach(inp=>{
+      inp.checked = false; inp.closest('.radio-chip').classList.remove('active');
+    });
+    chip.querySelector('input').checked = true;
+    chip.classList.add('active');
+  });
+});
+document.querySelectorAll('[data-toggle]').forEach(t=>{
+  t.addEventListener('click', ()=> t.classList.toggle('on'));
+});
+function showToast(msg){
+  const toast = document.getElementById('toast');
+  if(!toast) return;
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  setTimeout(()=>toast.classList.remove('show'), 2600);
+}
+const saveConfigBtnEl = document.getElementById('saveConfigBtn');
+if(saveConfigBtnEl){
+  saveConfigBtnEl.addEventListener('click', ()=> showToast('Configuración guardada'));
+}
+
+/* ---------- NUEVO ANÁLISIS: VERSIÓN EXTENDIDA (namespace aislado) ---------- */
+(function(){
+  const $ = id => document.getElementById(id);
+  if(!$('na_idMuestra')) return;
+
+  const zoneState = { A:null, B:null, C:null };
+  let activeZone = 'A';
+  const zoneMeta = { A:'1-A (Superior)', B:'1-B (Media)', C:'1-C (Abajo)' };
+
+  function updateId(){
+    $('na_idMuestra').value = `${$('na_variedad').value}-1${activeZone}`;
+  }
+  function renderPreview(){
+    const empty = $('na_previewEmptyInner'), img = $('na_previewImg');
+    const src = zoneState[activeZone];
+    if(src){ img.src = src; img.style.display='block'; empty.style.display='none'; }
+    else { img.style.display='none'; empty.style.display='flex'; $('na_previewEmptyTitle').textContent = `Sube la foto — Zona ${zoneMeta[activeZone]}`; }
+    document.querySelectorAll('#view-nuevo .zone-chip').forEach(ch=> ch.classList.toggle('active', ch.dataset.zone===activeZone));
+    updateId();
+  }
+  document.querySelectorAll('#view-nuevo .zone-chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ activeZone = chip.dataset.zone; renderPreview(); });
+  });
+  $('na_previewEmptyInner').addEventListener('click', ()=> $('na_zoneFileInput').click());
+  $('na_previewImg').addEventListener('click', ()=> $('na_zoneFileInput').click());
+  $('na_zoneFileInput').addEventListener('change', e=>{
+    const file = e.target.files[0];
+    if(file){
+      const reader = new FileReader();
+      reader.onload = ev=>{
+        zoneState[activeZone] = ev.target.result;
+        renderPreview();
+        $('na_zoneThumb'+activeZone).innerHTML = `<img src="${ev.target.result}" alt="">`;
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+  $('na_variedad').addEventListener('change', updateId);
+
+  function wireDz(dzId,inputId,chipId,nameId){
+    const input=$(inputId), chip=$(chipId), nameEl=$(nameId), dz=$(dzId);
+    input.addEventListener('change', ()=>{
+      if(input.files && input.files[0]){ nameEl.textContent=input.files[0].name; chip.style.display='flex'; dz.classList.add('has-file'); }
+    });
+  }
+  wireDz('na_nirDropzone','na_nirFileInput','na_nirChip','na_nirFileName');
+  wireDz('na_colorDropzone','na_colorFileInput','na_colorChip','na_colorFileName');
+
+  $('na_clearBtn').addEventListener('click', ()=>{
+    $('na_variedad').selectedIndex = 0;
+    $('na_notas').value = '';
+    ['na_nirChip','na_colorChip'].forEach(id=> $(id).style.display='none');
+    $('na_nirDropzone').classList.remove('has-file');
+    $('na_colorDropzone').classList.remove('has-file');
+    zoneState.A = zoneState.B = zoneState.C = null;
+    ['A','B','C'].forEach(z=> $('na_zoneThumb'+z).innerHTML = iconSvg('image'));
+    activeZone = 'A';
+    renderPreview();
+  });
+
+  const CIRC = 339.3;
+  function updateDonut(pct){ $('na_donutRing').setAttribute('stroke-dashoffset', CIRC - (pct/100)*CIRC); }
+  function setResultClass(cls){
+    const box = $('na_resultBox'); box.classList.remove('warn','bad');
+    if(cls==='regular') box.classList.add('warn');
+    if(cls==='mala') box.classList.add('bad');
+  }
+  $('na_predictBtn').addEventListener('click', function(){
+    const btn=this, label=$('na_predictLabel');
+    btn.disabled=true; btn.querySelector('[data-icon]')?.remove();
+    const spinner=document.createElement('span'); spinner.className='spinner'; btn.prepend(spinner);
+    label.textContent='Procesando...';
+    setTimeout(()=>{
+      const roll=Math.random(); let cls, base;
+      if(roll<0.68){ cls='buena'; base=[88,97]; } else if(roll<0.90){ cls='regular'; base=[55,80]; } else { cls='mala'; base=[70,95]; }
+      let pB,pR,pM;
+      if(cls==='buena'){ pB=base[0]+Math.random()*(base[1]-base[0]); pR=(100-pB)*(0.6+Math.random()*0.3); pM=100-pB-pR; }
+      else if(cls==='regular'){ pR=base[0]+Math.random()*(base[1]-base[0]); pB=(100-pR)*(0.4+Math.random()*0.4); pM=100-pR-pB; }
+      else { pM=base[0]+Math.random()*(base[1]-base[0]); pR=(100-pM)*(0.5+Math.random()*0.3); pB=100-pM-pR; }
+      pB=Math.max(0,pB); pR=Math.max(0,pR); pM=Math.max(0,pM);
+      const conf = ({buena:pB, regular:pR, mala:pM})[cls];
+      $('na_resultLabel').textContent = cls.toUpperCase();
+      $('na_resultConfInline').textContent = conf.toFixed(1)+'%';
+      $('na_donutPct').textContent = conf.toFixed(1)+'%';
+      updateDonut(conf); setResultClass(cls);
+      $('na_probBuenaBar').style.width = pB.toFixed(1)+'%'; $('na_probBuenaVal').textContent = pB.toFixed(1)+'%';
+      $('na_probRegularBar').style.width = pR.toFixed(1)+'%'; $('na_probRegularVal').textContent = pR.toFixed(1)+'%';
+      $('na_probMalaBar').style.width = pM.toFixed(1)+'%'; $('na_probMalaVal').textContent = pM.toFixed(1)+'%';
+      spinner.remove(); label.textContent='Predecir Calidad';
+      const icon=document.createElement('span'); icon.innerHTML = iconSvg('play'); btn.prepend(icon);
+      btn.disabled=false;
+    }, 1200);
+  });
+
+  window.__naSetDefaultImage = function(zone, url){
+    if(zoneState[zone] === null){
+      zoneState[zone] = url;
+      const thumb = $('na_zoneThumb'+zone);
+      if(thumb) thumb.innerHTML = `<img src="${url}" alt="">`;
+      renderPreview();
+    }
+  };
+
+  renderPreview();
+})();
+
+/* ---------- CARGA AUTOMÁTICA DE FOTOS LOCALES (carpeta /images) ----------
+   Coloca tus fotos (ya convertidas a .jpg/.jpeg/.png, NO .heic) en una carpeta
+   "images" junto a este index.html, con nombres: PS_1A, PS_1B, PS_1C, PS_2A, PS_2B, PS_2C,
+   PM_1A...PM_2C, PB_1A...PB_2C. Se detectan solas, sin necesidad de subirlas a mano. */
+(function(){
+  const IMG_DIR = 'images/';
+  const EXTS = ['jpg','jpeg','png','JPG','JPEG','PNG'];
+  const plan = [];
+  ['PS','PM','PB'].forEach(v=>{
+    for(let n=1; n<=2; n++){
+      ['A','B','C'].forEach(z=>{
+        plan.push({ variety:v, num:String(n).padStart(3,'0'), zone:z, base:`${v}_${n}${z}` });
+      });
+    }
+  });
+
+  function tryLoad(item, extIndex){
+    if(extIndex >= EXTS.length) return; // no se encontró en ningún formato soportado
+    const url = `${IMG_DIR}${item.base}.${EXTS[extIndex]}`;
+    const img = new Image();
+    img.onload = function(){
+      // Algunos entornos de vista previa devuelven una respuesta 200 "en blanco"
+      // para rutas inexistentes; solo aceptamos si es una imagen real con contenido.
+      if(!img.naturalWidth || img.naturalWidth < 10 || !img.naturalHeight || img.naturalHeight < 10){
+        tryLoad(item, extIndex+1);
+        return;
+      }
+      const key = `${item.variety}-${item.num}-${item.zone}`;
+      sampleImages[key] = url;
+      if(typeof renderSampleGrid === 'function') renderSampleGrid();
+      if(item.variety === 'PS' && item.num === '001' && zoneState[item.zone] === null){
+        zoneState[item.zone] = url;
+        updateZoneThumb(item.zone);
+        renderZonePreview();
+      }
+      if(item.variety === 'PS' && item.num === '001' && window.__naSetDefaultImage){
+        window.__naSetDefaultImage(item.zone, url);
+      }
+    };
+    img.onerror = function(){ tryLoad(item, extIndex+1); };
+    img.src = url;
+  }
+  plan.forEach(item => tryLoad(item, 0));
+})();
+
+/* ---------- ANÁLISIS RÁPIDO POR COLOR (una sola foto → detección + PDF) ---------- */
+(function(){
+  const dz = document.getElementById('colorAnalysisDropzone');
+  const input = document.getElementById('colorAnalysisInput');
+  const resultWrap = document.getElementById('colorAnalysisResult');
+  if(!dz || !input) return;
+
+  let lastImageDataUrl = null, lastPct = null, lastVerdict = null;
+
+  function classify(pct){
+    if(pct.pctBlack >= 18) return { cls:'mala', label:'MAL ESTADO', desc:'Predominan manchas oscuras/negras — típico de sobremaduración o deterioro. No se recomienda para consumo.' };
+    if(pct.pctGreen >= 30) return { cls:'regular', label:'AÚN NO (VERDE)', desc:'Predomina el color verde — el plátano todavía no alcanza el punto óptimo de maduración.' };
+    if(pct.pctBlack >= 8 || pct.pctGreen >= 15) return { cls:'regular', label:'CASI LISTO', desc:'Presenta algo de verde o manchas leves — está cerca del punto óptimo pero aún no ideal.' };
+    return { cls:'buena', label:'COMESTIBLE', desc:'Predomina el amarillo/naranja saludable — el plátano está en buen estado para consumo.' };
+  }
+
+  function analyzeColor(imgEl){
+    const canvas = document.createElement('canvas');
+    const maxDim = 160;
+    const scale = Math.min(1, maxDim / Math.max(imgEl.naturalWidth, imgEl.naturalHeight));
+    canvas.width = Math.max(1, Math.round(imgEl.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(imgEl.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
+    let data;
+    try{ data = ctx.getImageData(0,0,canvas.width,canvas.height).data; }
+    catch(e){ return { error:'read' }; }
+
+    // 1) Estimar el color de fondo muestreando las 4 esquinas (donde normalmente NO hay plátano)
+    const w = canvas.width, h = canvas.height;
+    const m = Math.max(2, Math.floor(Math.min(w,h)*0.06));
+    const corners = [[m,m],[w-m,m],[m,h-m],[w-m,h-m]];
+    let bg = [0,0,0];
+    corners.forEach(([cx,cy])=>{
+      const idx = (Math.min(h-1,cy)*w + Math.min(w-1,cx))*4;
+      bg[0]+=data[idx]; bg[1]+=data[idx+1]; bg[2]+=data[idx+2];
+    });
+    bg = bg.map(v=>v/corners.length);
+
+    // 2) Clasificar cada píxel: fondo (similar a las esquinas o blanco/gris) / negro / verde / amarillo / otro
+    let black=0, green=0, yellow=0, other=0, total=0;
+    for(let i=0;i<data.length;i+=4){
+      const r=data[i], g=data[i+1], b=data[i+2], a=data[i+3];
+      if(a < 128) continue;
+      const distBg = Math.sqrt((r-bg[0])**2 + (g-bg[1])**2 + (b-bg[2])**2);
+      if(distBg < 42) continue; // parecido al fondo detectado en las esquinas (mesa, tela, etc.)
+      const max=Math.max(r,g,b), min=Math.min(r,g,b);
+      const v = max/255, s = max===0?0:(max-min)/max;
+      if(v > 0.9 && s < 0.12) continue; // blanco/gris muy claro (fondo genérico)
+      total++;
+      if(v < 0.28){ black++; continue; }
+      let hue;
+      if(max===min) hue=0;
+      else if(max===r) hue = 60*(((g-b)/(max-min))%6);
+      else if(max===g) hue = 60*(((b-r)/(max-min))+2);
+      else hue = 60*(((r-g)/(max-min))+4);
+      if(hue<0) hue+=360;
+      if(hue>=70 && hue<=170) green++;
+      else if(hue>=25 && hue<70) yellow++;
+      else other++;
+    }
+    if(total < 25) return { error:'empty' }; // casi todo el cuadro fue descartado como fondo
+    const pctOther = other/total*100;
+    return {
+      pctBlack: black/total*100,
+      pctGreen: green/total*100,
+      pctYellow: yellow/total*100,
+      pctOther: pctOther,
+      isLikelyBanana: pctOther < 55
+    };
+  }
+
+  input.addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=>{
+      lastImageDataUrl = ev.target.result;
+      const img = new Image();
+      img.onload = ()=>{
+        const pct = analyzeColor(img);
+        if(!pct || pct.error === 'read'){ showToast('No se pudo leer el color de esa imagen'); return; }
+        if(pct.error === 'empty'){ showToast('No se detectó un objeto claro en la foto, prueba con otra'); return; }
+        if(!pct.isLikelyBanana){
+          resultWrap.style.display = 'block';
+          dz.classList.add('has-file');
+          document.getElementById('caYellowBar').style.width='0%'; document.getElementById('caYellowVal').textContent='—';
+          document.getElementById('caGreenBar').style.width='0%'; document.getElementById('caGreenVal').textContent='—';
+          document.getElementById('caBlackBar').style.width='0%'; document.getElementById('caBlackVal').textContent='—';
+          document.getElementById('caResultLabel').textContent = 'NO ES UN PLÁTANO';
+          document.getElementById('caResultDesc').textContent = 'La imagen no coincide con los colores esperados de un plátano (amarillo, verde o negro/marrón). No se puede leer.';
+          const box = document.getElementById('caResultBox');
+          box.classList.remove('warn'); box.classList.add('bad');
+          lastPct = null; lastVerdict = null;
+          return;
+        }
+        lastPct = pct;
+        lastVerdict = classify(pct);
+        document.getElementById('caYellowBar').style.width = pct.pctYellow.toFixed(1)+'%';
+        document.getElementById('caYellowVal').textContent = pct.pctYellow.toFixed(1)+'%';
+        document.getElementById('caGreenBar').style.width = pct.pctGreen.toFixed(1)+'%';
+        document.getElementById('caGreenVal').textContent = pct.pctGreen.toFixed(1)+'%';
+        document.getElementById('caBlackBar').style.width = pct.pctBlack.toFixed(1)+'%';
+        document.getElementById('caBlackVal').textContent = pct.pctBlack.toFixed(1)+'%';
+        document.getElementById('caResultLabel').textContent = lastVerdict.label;
+        document.getElementById('caResultDesc').textContent = lastVerdict.desc;
+        const box = document.getElementById('caResultBox');
+        box.classList.remove('warn','bad');
+        if(lastVerdict.cls==='regular') box.classList.add('warn');
+        if(lastVerdict.cls==='mala') box.classList.add('bad');
+        resultWrap.style.display = 'block';
+        dz.classList.add('has-file');
+      };
+      img.onerror = ()=> showToast('No se pudo leer esa imagen');
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  const pdfBtn = document.getElementById('caDownloadPdfBtn');
+  if(pdfBtn){
+    pdfBtn.addEventListener('click', ()=>{
+      if(!lastImageDataUrl || !lastPct || !lastVerdict){ showToast('Sube primero una foto'); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({unit:'mm', format:'a4'});
+      const pageW = 210, margin = 16;
+      const greenDark=[22,107,57], green=[30,142,74], verde=[78,154,58], amber=[217,119,6], red=[220,38,38], textDark=[19,42,30], textMuted=[107,133,119];
+
+      doc.setFillColor(...greenDark); doc.rect(0,0,pageW,26,'F');
+      doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(15);
+      doc.text('PlátanoQuality — Análisis Rápido por Color', margin, 12);
+      doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
+      doc.text('Detección de estado de madurez a partir de una sola fotografía', margin, 19);
+
+      let y = 38;
+      try{ doc.addImage(lastImageDataUrl, detectImgFormat(lastImageDataUrl), margin, y, 80, 80, undefined, 'FAST'); }catch(e){}
+
+      const chartX = margin + 90;
+      const chartW = pageW - margin - chartX;
+      let cy = y + 4;
+      doc.setTextColor(...textDark); doc.setFont('helvetica','bold'); doc.setFontSize(10.5);
+      doc.text('Composición de color detectada', chartX, cy);
+      cy += 8;
+      [['Amarillo / Naranja', lastPct.pctYellow, green], ['Verde', lastPct.pctGreen, verde], ['Negro / manchas', lastPct.pctBlack, red]].forEach(row=>{
+        doc.setTextColor(...textDark); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+        doc.text(row[0], chartX, cy+3);
+        doc.setFillColor(238,243,239); doc.rect(chartX, cy+5, chartW, 4, 'F');
+        doc.setFillColor(...row[2]); doc.rect(chartX, cy+5, chartW*(row[1]/100), 4, 'F');
+        doc.text(row[1].toFixed(1)+'%', chartX+chartW+2, cy+8);
+        cy += 15;
+      });
+
+      y = y + 92;
+      const verdictColor = lastVerdict.cls==='buena' ? green : (lastVerdict.cls==='regular' ? amber : red);
+      doc.setFillColor(...verdictColor);
+      doc.roundedRect(margin, y, pageW-margin*2, 22, 2, 2, 'F');
+      doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(12);
+      doc.text(lastVerdict.label, pageW/2, y+9, {align:'center'});
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+      doc.text(doc.splitTextToSize(lastVerdict.desc, pageW-margin*2-10), pageW/2, y+15, {align:'center'});
+      y += 32;
+
+      doc.setTextColor(...textMuted); doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
+      doc.text(`Generado por PlátanoQuality · ${new Date().toLocaleDateString('es-PE',{year:'numeric',month:'long',day:'numeric'})}`, margin, 287);
+
+      doc.save('Analisis_Color_Platano.pdf');
+      showToast('PDF generado y descargado');
+    });
+  }
+})();
+</script>
+</body>
+</html>
